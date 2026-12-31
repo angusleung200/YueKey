@@ -63,7 +63,6 @@ fn checks(report: &Path, models: Option<&Path>, value: &mut serde_json::Value) -
             );
         }
         value["rime_payload"] = json!(true);
-        // No typing detection/setup/deployment runs in this test.
         let temporary = std::env::temp_dir().join(format!(
             "yuekey-rust-self-test-{}-{}",
             std::process::id(),
@@ -87,7 +86,9 @@ fn checks(report: &Path, models: Option<&Path>, value: &mut serde_json::Value) -
             &yuekey_core::Settings::default(),
         )?;
         ensure!(
-            backup.starts_with(&temporary),
+            backup
+                .canonicalize()?
+                .starts_with(temporary.canonicalize()?),
             "Backup escaped owned test directory"
         );
         setup::apply_settings(
@@ -330,6 +331,7 @@ fn checks(report: &Path, models: Option<&Path>, value: &mut serde_json::Value) -
                 recognizer.transcribe_pcm(&vec![0; 32000], true)?.is_empty(),
                 "Speech model silence check failed"
             );
+            drop(recognizer);
             let sample = temporary.join("public-yue-test.wav");
             yuekey_speech::prepare_sample(&sample)?;
             let decoded = yuekey_speech::transcribe_wav(models, &sample)?;

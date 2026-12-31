@@ -275,8 +275,28 @@ mod implementation {
         }
         let engine = weasel::detect(&WindowsSystem)?.context("Weasel disappeared")?;
         let smoke = examples.join("smoke_weasel.exe");
-        let library = find_dll(&engine.root, machine(&smoke)?)?
-            .context("No installed Weasel librime matches smoke_weasel architecture")?;
+        let expected = machine(&smoke)?;
+        let library = if let Some(dll) = find_dll(&engine.root, expected)? {
+            dll
+        } else {
+            // WOW64 installs the x64 Weasel server. NSIS has two files named rime.dll.
+            let installer = app.join("prerequisites").join(weasel::INSTALLER_NAME);
+            weasel::verify_installer(&installer)?;
+            let extracted = temporary.path().join("weasel-runtime");
+            run(
+                Path::new("7z.exe"),
+                vec![
+                    "x".into(),
+                    installer.into_os_string(),
+                    format!("-o{}", extracted.display()).into(),
+                    "-aou".into(),
+                    "-y".into(),
+                ],
+                120,
+            )?;
+            find_dll(&extracted, expected)?
+                .context("No matching librime in the Weasel installer")?
+        };
         run(
             &smoke,
             vec![
@@ -304,9 +324,10 @@ mod implementation {
         if let Some(models) = models {
             args.extend(["--models".into(), models.into_os_string()]);
         }
-        run(&app.join("YueKey.exe"), args, 600)?;
+        let runtime = run(&app.join("YueKey.exe"), args, 600);
         let result = read_json(&report)?;
         ensure!(result["ok"] == true, "Installed runtime failed: {result}");
+        runtime?;
         let arch = if cfg!(target_arch = "aarch64") {
             "arm64"
         } else if cfg!(target_arch = "x86_64") {
