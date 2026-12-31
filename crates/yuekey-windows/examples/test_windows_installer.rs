@@ -130,10 +130,19 @@ mod implementation {
                 format!("/DIR={}", app.display()).into(),
                 format!("/LOG={}", output.join(format!("{step}.log")).display()).into(),
             ]);
-            run(&installer, args, 600)?;
             let report = data.join("setup-report.json");
+            if report.is_file() {
+                std::fs::remove_file(&report)?;
+            }
+            let installed = run(&installer, args, 600);
+            if report.is_file() {
+                std::fs::copy(&report, output.join(format!("{step}-typing.json")))?;
+                if installed.is_err() {
+                    eprintln!("{step} report: {}", std::fs::read_to_string(&report)?);
+                }
+            }
+            installed?;
             let result = read_json(&report)?;
-            std::fs::copy(&report, output.join(format!("{step}-typing.json")))?;
             ensure!(result["ok"] == true, "Typing setup failed: {result}");
             let result_dir = PathBuf::from(
                 result["user_directory"]

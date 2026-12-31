@@ -80,6 +80,8 @@ impl HttpsServer {
                     Err(error) => panic!("TLS test listener: {error}"),
                 };
                 thread_connections.fetch_add(1, Ordering::Relaxed);
+                // Winsock inherits the listening socket's nonblocking mode.
+                socket.set_nonblocking(false).unwrap();
                 socket
                     .set_read_timeout(Some(Duration::from_secs(5)))
                     .unwrap();
@@ -90,7 +92,11 @@ impl HttpsServer {
                     StreamOwned::new(ServerConnection::new(config.clone()).unwrap(), socket);
                 let mut request = Vec::new();
                 let mut byte = [0];
-                while stream.read_exact(&mut byte).is_ok() {
+                loop {
+                    if let Err(error) = stream.read_exact(&mut byte) {
+                        eprintln!("TLS test server closed before receiving headers: {error}");
+                        break;
+                    }
                     request.push(byte[0]);
                     if request.ends_with(b"\r\n\r\n") {
                         break;

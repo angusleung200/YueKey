@@ -152,7 +152,7 @@ jobs:
             target
           key: ${{ steps.windows-cache.outputs.cache-primary-key }}
       - name: Test Windows settings, update and removal, focus guards and downloads
-        run: cargo test --locked --release --target $env:TARGET -p yuekey-windows -p yuekey-core -p yuekey-speech -p yuekey-ui
+        run: cargo test --no-fail-fast --locked --release --target $env:TARGET -p yuekey-windows -p yuekey-core -p yuekey-speech -p yuekey-ui
       - name: Build Setup EXE and portable ZIP
         run: '& "target/$env:TARGET/release/xtask.exe" windows'
       - name: Check Weasel, installer, repair, UI Automation, CPU recognition and removal
