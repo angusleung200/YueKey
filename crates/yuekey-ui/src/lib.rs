@@ -335,9 +335,7 @@ pub fn self_test(dir: &Path) -> Result<Vec<String>> {
                     w.set_hint(
                         "小狼毫未在目前帳戶啟用。 · Weasel is disabled for this user.".into(),
                     );
-                    w.set_message(
-                        "速成未就緒，請按「檢查並修復」。 · Typing needs attention.".into(),
-                    );
+                    w.set_message("請按「檢查並修復」 · Select Check and repair.".into());
                 }
                 w.window()
                     .set_size(slint::LogicalSize::new(width as f32, height as f32));

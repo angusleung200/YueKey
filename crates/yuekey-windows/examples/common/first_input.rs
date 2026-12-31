@@ -85,10 +85,7 @@ pub fn exercise() -> Result<()> {
             profiles.GetActiveLanguageProfile(&clsid, &mut lang, &mut active)?;
             Ok(active == guid && lang == 0x0404)
         };
-        // Even if Weasel was already active, verify that it is in the switcher.
-        let mut saw_other = !is_weasel()?;
-        let mut selected = false;
-        for _ in 0..6 {
+        let next_layout = || -> Result<()> {
             send(
                 parent,
                 normal,
@@ -100,6 +97,13 @@ pub fn exercise() -> Result<()> {
                 ],
             )?;
             pump(800);
+            Ok(())
+        };
+        // Even if Weasel was already active, verify that it is in the switcher.
+        let mut saw_other = !is_weasel()?;
+        let mut selected = false;
+        for _ in 0..6 {
+            next_layout()?;
             if !is_weasel()? {
                 saw_other = true;
             } else if saw_other {
@@ -120,6 +124,12 @@ pub fn exercise() -> Result<()> {
         ensure!(
             String::from_utf16(&value[..count])? == "我",
             "Real Edit control did not receive 我 (length {count})"
+        );
+        // Release the desktop's active IME before subsequent tests replace the server.
+        next_layout()?;
+        ensure!(
+            !is_weasel()?,
+            "Could not switch away from the test keyboard"
         );
         println!("PASS first-run Windows keyboard selection and Edit control hi1 → 我");
     }

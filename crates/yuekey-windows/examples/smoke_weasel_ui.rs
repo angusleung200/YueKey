@@ -6,7 +6,7 @@ mod common;
 mod first_input;
 #[cfg(windows)]
 mod implementation {
-    use anyhow::{Context, Result, ensure};
+    use anyhow::{Result, ensure};
     use std::{
         collections::BTreeMap,
         os::windows::process::CommandExt,
@@ -231,21 +231,27 @@ mod implementation {
     fn candidate_window(pid: u32) -> Result<(HWND, i32, i32)> {
         let until = Instant::now() + Duration::from_secs(5);
         let mut state: (u32, Vec<(i64, usize, i32, i32)>) = (pid, Vec::new());
-        while state.1.is_empty() && Instant::now() < until {
+        // Weasel can replace its popup while switching layout or finishing startup.
+        // Require the same visible HWND and dimensions across two enumerations.
+        let mut previous = None;
+        while Instant::now() < until {
+            state.1.clear();
             unsafe {
                 EnumWindows(
                     Some(visit),
                     (&mut state as *mut (u32, Vec<(i64, usize, i32, i32)>)) as isize,
                 );
             }
+            let current = state.1.iter().copied().max_by_key(|x| x.0);
+            if current == previous
+                && let Some((_, hwnd, width, height)) = current
+            {
+                return Ok((hwnd as HWND, width, height));
+            }
+            previous = current;
             std::thread::sleep(Duration::from_millis(50));
         }
-        let (_, hwnd, width, height) = state
-            .1
-            .into_iter()
-            .max_by_key(|x| x.0)
-            .context("Installed Weasel did not show candidate window")?;
-        Ok((hwnd as HWND, width, height))
+        anyhow::bail!("Weasel process {pid} did not show a stable candidate window")
     }
     struct Server(Child);
     impl Drop for Server {

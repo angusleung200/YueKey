@@ -136,8 +136,7 @@ impl Application {
                     self.message = "已自動修復速成 · Typing repaired automatically.".into();
                 }
                 Err(_) => {
-                    self.message =
-                        "速成未就緒，請按「檢查並修復」。 · Typing needs attention.".into();
+                    self.message = "請按「檢查並修復」 · Select Check and repair.".into();
                 }
                 _ => {}
             }
