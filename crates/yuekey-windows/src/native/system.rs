@@ -207,6 +207,16 @@ impl System for WindowsSystem {
             .spawn()?;
         Ok(())
     }
+    fn profile_enabled(&self, language: u16) -> Result<bool> {
+        super::typing::profile(language, false)
+            .context("無法確認目前帳戶的輸入法 · Could not check Weasel in Windows text services")
+    }
+    fn enable_language_profile(&self, language: u16) -> Result<()> {
+        super::typing::profile(language, true).map(|_| ())
+    }
+    fn probe(&self, root: &Path) -> Result<weasel::ServerState> {
+        super::typing::probe(root).context("無法確認小狼毫服務 · Could not verify WeaselServer")
+    }
     fn enable_profile(&self, profile: &str) -> Result<()> {
         unsafe {
             let system = std::env::var_os("SystemRoot").context("SystemRoot is not set")?;

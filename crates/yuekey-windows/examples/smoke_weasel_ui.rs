@@ -251,6 +251,25 @@ mod implementation {
             let _ = self.0.wait();
         }
     }
+    pub fn first_input(pid: u32) -> Result<()> {
+        super::common::guard()?;
+        let client = Client::new("tsf", pid)?;
+        client.letter('h')?;
+        let typed = client.letter('i')?;
+        ensure!(
+            typed.get("ctx.preedit").is_some_and(|s| s == "竹戈"),
+            "Incorrect first preedit: {typed:?}"
+        );
+        let selected = client.letter('1')?;
+        ensure!(
+            selected.get("commit").is_some_and(|s| s == "我"),
+            "First input failed: {selected:?}"
+        );
+        client.key(0xff1b)?;
+        println!("PASS first input with running Weasel PID {pid}: hi1 → 我");
+        Ok(())
+    }
+
     pub fn exercise(engine: &Installation, directory: &Path, output: &Path) -> Result<()> {
         super::common::guard()?;
         std::fs::create_dir_all(output)?;
@@ -375,6 +394,14 @@ fn main() -> anyhow::Result<()> {
     {
         use anyhow::Context;
         common::guard()?;
+        if std::env::args().nth(1).as_deref() == Some("--first-input") {
+            return implementation::first_input(
+                std::env::args()
+                    .nth(2)
+                    .context("Missing server PID")?
+                    .parse()?,
+            );
+        }
         let output = std::path::PathBuf::from(
             std::env::args_os()
                 .nth(1)

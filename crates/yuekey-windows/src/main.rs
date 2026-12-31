@@ -25,7 +25,7 @@ fn run() -> anyhow::Result<i32> {
     let mut self_test = None;
     let mut models = None;
     let mut background = false;
-    let mut setup = false;
+    let mut typing = None;
     let mut report = None;
     let mut args = std::env::args_os().skip(1);
     while let Some(arg) = args.next() {
@@ -39,7 +39,16 @@ fn run() -> anyhow::Result<i32> {
                 models = Some(PathBuf::from(args.next().context("--models needs PATH")?))
             }
             Some("--background") => background = true,
-            Some("--setup-typing") => setup = true,
+            Some(action @ ("--setup-typing" | "--check-typing" | "--repair-typing")) => {
+                if typing.is_some() {
+                    bail!("Choose one typing operation");
+                }
+                typing = Some(match action {
+                    "--check-typing" => weasel::Mode::Check,
+                    "--repair-typing" => weasel::Mode::Repair,
+                    _ => weasel::Mode::Deploy,
+                });
+            }
             Some("--setup-report") => {
                 report = Some(PathBuf::from(
                     args.next().context("--setup-report needs PATH")?,
@@ -51,7 +60,7 @@ fn run() -> anyhow::Result<i32> {
             }
             Some("--help" | "-h") => {
                 native::error_dialog(
-                    "粵鍵 YueKey\n--background\n--setup-typing [--setup-report REPORT]\n--self-test REPORT [--models PATH]",
+                    "粵鍵 YueKey\n--background\n--setup-typing | --check-typing | --repair-typing [--setup-report REPORT]\n--self-test REPORT [--models PATH]",
                 );
                 return Ok(0);
             }
@@ -67,25 +76,33 @@ fn run() -> anyhow::Result<i32> {
         Ok(settings) => (settings, None),
         Err(error) => (yuekey_core::Settings::default(), Some(error.to_string())),
     };
-    if setup {
-        let result = if let Some(error) = error {
-            Err(anyhow::anyhow!(error))
-        } else {
-            weasel::configure_typing(
-                &native::WindowsSystem,
-                &native::resources()?,
-                &native::rime_directory()?,
-                &settings,
-                false,
-            )
-        };
+    if let Some(mode) = typing {
+        let result = (|| -> anyhow::Result<_> {
+            if let Some(error) = error {
+                bail!("{error}");
+            }
+            let destination = native::rime_directory()?;
+            if mode == weasel::Mode::Deploy {
+                return weasel::configure_typing(
+                    &native::WindowsSystem,
+                    &native::resources()?,
+                    &destination,
+                    &settings,
+                    false,
+                );
+            }
+            let health = weasel::check_typing(&native::WindowsSystem, &destination, mode)?;
+            Ok(serde_json::json!({"ok":true, "health":health}))
+        })();
         let ok = result.is_ok();
         let value =
-            result.unwrap_or_else(|e| serde_json::json!({"ok":false,"error":e.to_string()}));
-        let report = report.unwrap_or(native::data_directory()?.join("setup-report.json"));
-        if let Some(parent) = report.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
+            result.unwrap_or_else(|e| serde_json::json!({"ok":false,"error":format!("{e:#}")}));
+        let name = if mode == weasel::Mode::Deploy {
+            "setup-report.json"
+        } else {
+            "typing-health.json"
+        };
+        let report = report.unwrap_or(native::data_directory()?.join(name));
         yuekey_core::atomic_write(&report, &serde_json::to_vec_pretty(&value)?)?;
         return Ok(if ok { 0 } else { 1 });
     }

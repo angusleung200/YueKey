@@ -147,11 +147,11 @@ export component SettingsWindow inherits Window {
                         Heading { title: "每一句，都順手。"; note: "Make every word feel natural.\n速成輸入與廣東話語音，在這裡準備就緒。"; }
                         Card {
                             title: "速成輸入 · Quick typing";
-                            Text { color: #007d75; font-size: 18px; font-weight: 600;
-                                text: root.typing-ready ? "已就緒 · Ready to type" : "尚未設定 · Set up typing"; }
-                            Note { text: "保留現有設定及學習資料，再套用港式速成。\nSet up typing with your existing preferences and learned words preserved."; }
+                            Text { color: root.windows && root.hint != "" && !root.typing-ready ? #a32030 : #007d75; font-size: 18px; font-weight: 600;
+                                text: root.typing-ready ? "已就緒 · Ready to type" : root.windows && root.hint != "" ? "需要修復 · Needs attention" : "尚未設定 · Set up typing"; }
+                            Note { text: root.windows && root.hint != "" ? root.hint : "保留現有設定及學習資料，再套用港式速成。\nSet up typing with your existing preferences and learned words preserved."; }
                             HorizontalLayout { alignment: start;
-                                Command { text: "設定速成 · Set up typing"; primary: true; enabled: !root.busy; activated => {root.perform(Action.setup);} }
+                                Command { text: root.windows && root.hint != "" ? "檢查並修復 · Check and repair" : "設定速成 · Set up typing"; primary: true; enabled: !root.busy; activated => {root.perform(Action.setup);} }
                             }
                         }
                         Card {
@@ -200,7 +200,7 @@ export component SettingsWindow inherits Window {
                             title: "啟用廣東話語音 · Enable Cantonese voice";
                             Text { color: #007d75; font-size: 18px; font-weight: 600; text: root.prefs.dictation-enabled ? "已啟用 · Enabled" : root.speech-ready ? "已就緒 · Ready" : "準備語音模型 · Prepare speech models"; }
                             Note { text: root.windows ? "首次使用需下載約 302 MB 模型，聲音只於本機處理。\nFirst use downloads about 302 MB. Audio is processed locally." : "語音模型隨安裝包提供，聲音只於本機處理。\nThe installer includes the models. Audio is processed locally."; }
-                            if root.hint != "": Note { text: root.hint; }
+                            if !root.windows && root.hint != "": Note { text: root.hint; }
                             HorizontalLayout { alignment: start;
                                 Command { text: root.prefs.dictation-enabled ? "停用語音輸入 · Disable dictation" : "啟用語音輸入 · Enable dictation"; primary: true; enabled: !root.busy; activated => {root.perform(Action.toggle-voice);} }
                             }

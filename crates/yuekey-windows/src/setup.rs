@@ -18,7 +18,7 @@ pub const FILES: &[&str] = &[
     "icons/yuekey-en.ico",
 ];
 pub const CUSTOM: &str = "quick_hk.windows.custom.yaml";
-const MARKER: &str = "yuekey-install.json";
+pub const MARKER: &str = "yuekey-install.json";
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Entry {
@@ -146,6 +146,26 @@ fn read_record(destination: &Path) -> Result<Record> {
     }
     Ok(record)
 }
+
+/// Automatic repair must never adopt a new profile or redeploy over local edits.
+pub fn verify_managed(destination: &Path) -> Result<()> {
+    let destination = canonical(destination)?;
+    let record = read_record(&destination)?;
+    for name in FILES.iter().copied().chain([CUSTOM, "default.custom.yaml"]) {
+        let entry = record
+            .files
+            .get(name)
+            .with_context(|| format!("Missing install record for {name}"))?;
+        let bytes = fs::read(safe_path(&destination, name)?).with_context(|| {
+            format!("缺少 {name}，請在總覽重新設定速成。 · Missing typing file.")
+        })?;
+        ensure!(
+            digest(&bytes) == entry.installed,
+            "保留你修改過的 {name}。 · Preserving your changed file: {name}"
+        );
+    }
+    Ok(())
+}
 fn write(path: &Path, bytes: &[u8]) -> Result<()> {
     if let Some(p) = path.parent() {
         fs::create_dir_all(p)?;
@@ -176,7 +196,10 @@ fn update(
         let bytes = optional_read(&safe_path(destination, name)?)?;
         if let Some(entry) = record.files.get(name) {
             ensure!(
-                bytes.as_ref().is_some_and(|b| digest(b) == entry.installed),
+                match bytes.as_ref() {
+                    Some(b) => digest(b) == entry.installed,
+                    None => digest(&payloads[name]) == entry.installed,
+                },
                 "Preserving your changed file: {name}. Back it up and remove YueKey before reinstalling."
             );
             if entry.existed {

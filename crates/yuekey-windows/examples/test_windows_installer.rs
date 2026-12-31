@@ -32,6 +32,35 @@ mod implementation {
             &std::fs::read(path).with_context(|| format!("Missing {}", path.display()))?,
         )?)
     }
+    fn verify_first_input(app: &Path, examples: &Path, output: &Path, stage: &str) -> Result<()> {
+        let report = output.join(format!("{stage}-health.json"));
+        let checked = run(
+            &app.join("YueKey.exe"),
+            vec![
+                "--check-typing".into(),
+                "--setup-report".into(),
+                report.clone().into_os_string(),
+            ],
+            60,
+        );
+        let status = read_json(&report)?;
+        ensure!(
+            status["ok"] == true
+                && status["health"]["profile_enabled"] == true
+                && status["health"]["schema"] == "quick_hk"
+                && status["health"]["repairs"] == serde_json::json!([]),
+            "{stage}: invalid typing health: {status}"
+        );
+        checked?;
+        let pid = status["health"]["server_pid"]
+            .as_u64()
+            .context("No live Weasel process")?;
+        run(
+            &examples.join("smoke_weasel_ui.exe"),
+            vec!["--first-input".into(), pid.to_string().into()],
+            60,
+        )
+    }
     fn machine(path: &Path) -> Result<u16> {
         let data = std::fs::read(path)?;
         ensure!(
@@ -110,12 +139,8 @@ mod implementation {
             "Do not modify an existing Weasel installation"
         );
         std::fs::create_dir_all(&output)?;
-        std::fs::create_dir(&rime)?;
         let original = b"# existing preferences\npatch: {}\n";
-        std::fs::write(rime.join("default.custom.yaml"), original)?;
         let learned = rime.join("quick_hk.userdb/keep.txt");
-        std::fs::create_dir_all(learned.parent().unwrap())?;
-        std::fs::write(&learned, b"learning sentinel")?;
         let temporary = tempfile::Builder::new()
             .prefix("YueKey installer ")
             .tempdir()?;
@@ -123,7 +148,7 @@ mod implementation {
         let mut first_backup = None;
         let mut engine_hash = None;
         let mut original_icons = None;
-        for step in ["install", "repair"] {
+        for step in ["first", "install", "repair"] {
             let mut args = quiet();
             args.extend([
                 "/TASKS=startup".into(),
@@ -144,6 +169,11 @@ mod implementation {
             installed?;
             let result = read_json(&report)?;
             ensure!(result["ok"] == true, "Typing setup failed: {result}");
+            ensure!(
+                result["health"]["profile_enabled"] == true
+                    && result["health"]["schema"] == "quick_hk",
+                "Setup did not verify typing: {result}"
+            );
             let result_dir = PathBuf::from(
                 result["user_directory"]
                     .as_str()
@@ -184,6 +214,39 @@ mod implementation {
                 rime.join("build/quick_hk.table.bin").is_file(),
                 "Typing was not deployed automatically"
             );
+            if step == "first" {
+                verify_first_input(&app, &examples, &output, "clean-install")?;
+                std::fs::remove_file(rime.join("build/quick_hk.schema.yaml"))?;
+                let repair = output.join("auto-repair.json");
+                let repaired = run(
+                    &app.join("YueKey.exe"),
+                    vec![
+                        "--repair-typing".into(),
+                        "--setup-report".into(),
+                        repair.clone().into_os_string(),
+                    ],
+                    400,
+                );
+                let health = read_json(&repair)?;
+                ensure!(
+                    health["ok"] == true
+                        && health["health"]["repairs"]
+                            .as_array()
+                            .is_some_and(|a| a.iter().any(|v| v == "deploy")),
+                    "Automatic deployment repair failed: {health}"
+                );
+                repaired?;
+                verify_first_input(&app, &examples, &output, "recovered")?;
+                // Only now seed the independent upgrade and exact-restore scenario.
+                ensure!(
+                    setup::uninstall(&rime)?.is_empty(),
+                    "Unexpected edits on first install"
+                );
+                std::fs::write(rime.join("default.custom.yaml"), original)?;
+                std::fs::create_dir_all(learned.parent().unwrap())?;
+                std::fs::write(&learned, b"learning sentinel")?;
+                continue;
+            }
             let backup = PathBuf::from(
                 read_json(&rime.join("yuekey-install.json"))?["backup"]
                     .as_str()
@@ -403,7 +466,7 @@ mod implementation {
         std::fs::write(
             output.join("installer-result.json"),
             serde_json::to_vec_pretty(
-                &serde_json::json!({"ok":true,"architecture":arch,"install":true,"repair":true,"running_app_guard":true,"installed_runtime":true,"uninstall_preservation":true,"keyboard_restore":true,"weasel_runtime":true,"candidate_ui":true}),
+                &serde_json::json!({"ok":true,"architecture":arch,"install":true,"first_input":true,"automatic_repair":true,"repair":true,"running_app_guard":true,"installed_runtime":true,"uninstall_preservation":true,"keyboard_restore":true,"weasel_runtime":true,"candidate_ui":true}),
             )?,
         )?;
         println!(

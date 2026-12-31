@@ -6,6 +6,7 @@ use serde_yaml_ng::Value;
 use std::{
     fs,
     path::{Path, PathBuf},
+    time::Duration,
 };
 use yuekey_core::{Settings, digest, parse_yaml};
 pub const VERSION: &str = "0.17.4";
@@ -31,6 +32,14 @@ pub enum RegistryValue {
     Text(String),
     Number(u32),
 }
+#[derive(Debug, PartialEq, Eq)]
+pub enum ServerState {
+    Stopped,
+    Starting,
+    OtherSchema,
+    Ready(u32),
+}
+
 pub trait System {
     fn key_exists(&self, machine: bool, key: &str, view: u32) -> Result<bool>;
     fn registry(
@@ -44,6 +53,12 @@ pub trait System {
     fn deploy(&self, root: &Path) -> Result<()>;
     fn start_server(&self, root: &Path) -> Result<()>;
     fn enable_profile(&self, profile: &str) -> Result<()>;
+    fn profile_enabled(&self, language: u16) -> Result<bool>;
+    fn enable_language_profile(&self, language: u16) -> Result<()>;
+    fn probe(&self, root: &Path) -> Result<ServerState>;
+    fn pause(&self, duration: Duration) {
+        std::thread::sleep(duration);
+    }
 }
 pub fn registry_text(
     system: &impl System,
@@ -202,20 +217,55 @@ pub fn ensure_icon(
         serde_json::json!({"ready":true,"glyph":"中","scope":"machine","resource_sha256":assets.resource_sha256}),
     )
 }
-pub fn enable_current_user(system: &impl System) -> Result<String> {
-    for lang in ["0404", "0804"] {
+fn registered_profile(system: &impl System) -> Result<u16> {
+    let mut first = None;
+    for lang in LANGUAGES {
         let key = format!(
             r"SOFTWARE\Microsoft\CTF\TIP\{TIP_CLSID}\LanguageProfile\0x0000{lang}\{TIP_PROFILE}"
         );
         for view in [0x200, 0x100] {
             if system.key_exists(true, &key, view)? {
-                let profile = format!("{lang}:{TIP_CLSID}{TIP_PROFILE}");
-                system.enable_profile(&profile)?;
-                return Ok(profile);
+                let id = u16::from_str_radix(lang, 16)?;
+                first.get_or_insert(id);
+                if system.profile_enabled(id)? {
+                    return Ok(id);
+                }
+                break;
             }
         }
     }
-    bail!("Weasel is not registered with Windows. Run setup again.")
+    first.context(
+        "Windows 未註冊小狼毫，請用小狼毫安裝選項修復。 · Weasel is not registered with Windows.",
+    )
+}
+
+fn profile_name(lang: u16) -> String {
+    format!("{lang:04x}:{TIP_CLSID}{TIP_PROFILE}")
+}
+
+fn verify_enabled(system: &impl System, lang: u16) -> Result<()> {
+    ensure!(
+        system.profile_enabled(lang)?,
+        "小狼毫未在目前帳戶啟用。請到「設定 → 時間與語言 → 語言與地區 → 語言選項」加入小狼毫。 · Weasel is disabled for this user. Add the keyboard in Windows language options."
+    );
+    Ok(())
+}
+
+fn enable_user(system: &impl System, lang: u16) -> Result<()> {
+    let install = system.enable_profile(&profile_name(lang));
+    if !system.profile_enabled(lang)? {
+        system
+            .enable_language_profile(lang)
+            .context("無法啟用小狼毫 · Could not enable the Weasel profile for this user")?;
+    }
+    for _ in 0..10 {
+        if system.profile_enabled(lang)? {
+            return Ok(());
+        }
+        system.pause(Duration::from_millis(100));
+    }
+    install?;
+    verify_enabled(system, lang)
 }
 fn contains(actual: &Value, expected: &Value) -> bool {
     match expected {
@@ -289,6 +339,103 @@ pub fn deploy(
     }
     Ok(())
 }
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    Check,
+    Repair,
+    Deploy,
+}
+
+#[derive(Debug, Serialize)]
+pub struct TypingHealth {
+    pub input_profile: String,
+    pub profile_enabled: bool,
+    pub server_pid: u32,
+    pub schema: &'static str,
+    pub repairs: Vec<&'static str>,
+}
+
+fn wait_for_server(
+    system: &impl System,
+    engine: &Installation,
+    mode: Mode,
+    repairs: &mut Vec<&'static str>,
+) -> Result<ServerState> {
+    let mut started = false;
+    for attempt in 0..40 {
+        let state = system.probe(&engine.root)?;
+        match state {
+            ServerState::Ready(_) | ServerState::OtherSchema => return Ok(state),
+            ServerState::Stopped if !started && mode != Mode::Check => {
+                system
+                    .start_server(&engine.root)
+                    .context("無法啟動小狼毫 · Could not start WeaselServer")?;
+                started = true;
+                repairs.push("start_server");
+            }
+            _ => {}
+        }
+        if mode == Mode::Check || attempt == 39 {
+            break;
+        }
+        system.pause(Duration::from_millis(200));
+    }
+    bail!(
+        "小狼毫服務未能回應，請待部署完成後再按「檢查並修復」。 · WeaselServer did not respond. Retry after deployment."
+    )
+}
+
+/// Called once during setup, on launch for a managed profile, and after applying settings.
+pub fn check_typing(system: &impl System, destination: &Path, mode: Mode) -> Result<TypingHealth> {
+    let engine =
+        detect(system)?.context("未安裝小狼毫，請在總覽設定速成。 · Weasel is not installed.")?;
+    setup::verify_managed(destination)?;
+    let mut repairs = Vec::new();
+    let lang = registered_profile(system)?;
+    if mode != Mode::Check && (mode == Mode::Deploy || !system.profile_enabled(lang)?) {
+        enable_user(system, lang)?;
+        repairs.push("enable_profile");
+    }
+    verify_enabled(system, lang)?;
+    let mut rebuild = mode == Mode::Deploy;
+    if !rebuild && let Err(error) = verify_deployment(destination) {
+        if mode == Mode::Check {
+            return Err(error);
+        }
+        rebuild = true;
+    }
+    // One retry covers an incomplete first build or a server still serving the old schema.
+    for pass in 0..=1 {
+        if rebuild {
+            repairs.push("deploy");
+            if let Err(error) = deploy(system, &engine, destination, true) {
+                if pass == 0 && error.downcast_ref::<std::io::Error>().is_none() {
+                    system.pause(Duration::from_millis(500));
+                    continue;
+                }
+                return Err(error).context("速成字典部署失敗 · Quick deployment failed");
+            }
+        }
+        let state = wait_for_server(system, &engine, mode, &mut repairs)?;
+        if let ServerState::Ready(server_pid) = state {
+            verify_enabled(system, lang)?;
+            return Ok(TypingHealth {
+                input_profile: profile_name(lang),
+                profile_enabled: true,
+                server_pid,
+                schema: "quick_hk",
+                repairs,
+            });
+        }
+        if mode == Mode::Check {
+            break;
+        }
+        rebuild = true;
+    }
+    bail!("小狼毫未載入港式速成，請在總覽重新設定。 · Weasel has not loaded quick_hk.")
+}
+
 pub fn configure_typing(
     system: &impl System,
     resources: &Path,
@@ -306,10 +453,10 @@ pub fn configure_typing(
     fs::create_dir_all(destination)?;
     let destination = setup::canonical(destination)?;
     let backup = setup::install(&destination, &resources.join("windows-data"), settings)?;
-    let profile = enable_current_user(system)?;
-    deploy(system, &engine, &destination, true)?;
-    system.start_server(&engine.root)?;
+    let health = check_typing(system, &destination, Mode::Deploy)?;
     Ok(
-        serde_json::json!({"ok":true,"engine_version":engine.version,"engine_root":engine.root,"user_directory":destination,"backup":backup,"input_profile":profile,"keyboard_icon":icon}),
+        serde_json::json!({"ok":true,"engine_version":engine.version,"engine_root":engine.root,
+            "user_directory":destination,"backup":backup,"input_profile":health.input_profile,
+            "keyboard_icon":icon,"health":health}),
     )
 }

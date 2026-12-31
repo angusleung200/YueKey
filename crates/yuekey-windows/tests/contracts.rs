@@ -1,6 +1,6 @@
 use std::{
-    cell::RefCell,
-    collections::BTreeMap,
+    cell::{Cell, RefCell},
+    collections::{BTreeMap, VecDeque},
     fs,
     path::{Path, PathBuf},
     time::Duration,
@@ -10,7 +10,7 @@ use yuekey_core::Settings;
 use yuekey_windows::{
     setup::{self, CUSTOM, FILES},
     state::*,
-    weasel::{self, Installation, RegistryValue, System},
+    weasel::{self, Installation, Mode, RegistryValue, ServerState, System},
 };
 fn payload(source: &Path) {
     for name in FILES.iter().copied().chain(["yuekey-predict/4f.tsv"]) {
@@ -371,6 +371,9 @@ struct Fake {
     registry: BTreeMap<(bool, String, String, u32), RegistryValue>,
     calls: RefCell<Vec<String>>,
     compiled: Option<(PathBuf, String)>,
+    enabled: Cell<Option<u16>>,
+    refuse_enable: bool,
+    probes: RefCell<VecDeque<ServerState>>,
 }
 impl Fake {
     fn text(&mut self, key: &str, name: &str, value: String) {
@@ -410,6 +413,26 @@ impl System for Fake {
         self.calls.borrow_mut().push(p.into());
         Ok(())
     }
+    fn profile_enabled(&self, language: u16) -> anyhow::Result<bool> {
+        Ok(self.enabled.get() == Some(language))
+    }
+    fn enable_language_profile(&self, language: u16) -> anyhow::Result<()> {
+        self.calls
+            .borrow_mut()
+            .push(format!("enable {language:04x}"));
+        if !self.refuse_enable {
+            self.enabled.set(Some(language));
+        }
+        Ok(())
+    }
+    fn probe(&self, _: &Path) -> anyhow::Result<ServerState> {
+        Ok(self
+            .probes
+            .borrow_mut()
+            .pop_front()
+            .unwrap_or(ServerState::Stopped))
+    }
+    fn pause(&self, _: Duration) {}
 }
 fn engine(root: &Path) -> Installation {
     for name in [
@@ -518,9 +541,34 @@ fn deployed_schema_and_every_customization_must_match() {
             .contains("incomplete")
     );
 }
-#[test]
-fn current_user_profile_enabling_checks_both_registry_views_and_preserves_default() {
+fn managed_profile() -> (TempDir, PathBuf, Fake) {
+    let (tmp, source, target) = fixture();
+    let engine = engine(tmp.path());
     let mut system = Fake::default();
+    system.text(
+        weasel::WEASEL_KEY,
+        "WeaselRoot",
+        engine.root.to_string_lossy().into_owned(),
+    );
+    system.text(weasel::UNINSTALL_KEY, "DisplayVersion", engine.version);
+    setup::install(&target, &source, &Settings::default()).unwrap();
+    let custom = target.join(CUSTOM);
+    let patch = b"patch: {menu/page_size: 9}";
+    fs::write(&custom, patch).unwrap();
+    let marker = target.join(setup::MARKER);
+    let mut record: serde_json::Value =
+        serde_json::from_slice(&fs::read(&marker).unwrap()).unwrap();
+    record["files"][CUSTOM]["installed"] = yuekey_core::digest(patch).into();
+    fs::write(marker, serde_json::to_vec(&record).unwrap()).unwrap();
+    let build = target.join("build");
+    fs::create_dir(&build).unwrap();
+    for file in ["quick_hk.table.bin", "quick_hk.prism.bin"] {
+        fs::write(build.join(file), b"fixture").unwrap();
+    }
+    let path = build.join("quick_hk.schema.yaml");
+    let config = "menu: {page_size: 9}".to_string();
+    fs::write(&path, &config).unwrap();
+    system.compiled = Some((path, config));
     let key = format!(
         r"SOFTWARE\Microsoft\CTF\TIP\{}\LanguageProfile\0x00000404\{}",
         weasel::TIP_CLSID,
@@ -530,9 +578,107 @@ fn current_user_profile_enabling_checks_both_registry_views_and_preserves_defaul
         (true, key, "".into(), 0x100),
         RegistryValue::Text(String::new()),
     );
-    let profile = weasel::enable_current_user(&system).unwrap();
-    assert!(profile.starts_with("0404:"));
-    assert_eq!(*system.calls.borrow(), [profile]);
+    (tmp, target, system)
+}
+
+#[test]
+fn current_user_profile_enabling_checks_both_registry_views_and_preserves_default() {
+    let (_tmp, target, system) = managed_profile();
+    system.probes.borrow_mut().extend([
+        ServerState::Stopped,
+        ServerState::Starting,
+        ServerState::Ready(42),
+    ]);
+    let status = weasel::check_typing(&system, &target, Mode::Repair).unwrap();
+    assert!(status.input_profile.starts_with("0404:"));
+    assert_eq!(status.server_pid, 42);
+    assert_eq!(
+        *system.calls.borrow(),
+        [status.input_profile, "enable 0404".into(), "server".into()]
+    );
+    system.probes.borrow_mut().push_back(ServerState::Ready(42));
+    assert!(
+        weasel::check_typing(&system, &target, Mode::Repair)
+            .unwrap()
+            .repairs
+            .is_empty()
+    );
+    assert_eq!(system.calls.borrow().len(), 3);
+}
+
+#[test]
+fn no_false_ready_when_registration_succeeds_but_tsf_remains_disabled() {
+    let (_tmp, target, mut system) = managed_profile();
+    system.refuse_enable = true;
+    assert!(weasel::check_typing(&system, &target, Mode::Check).is_err());
+    assert!(system.calls.borrow().is_empty());
+    assert!(
+        weasel::check_typing(&system, &target, Mode::Repair)
+            .unwrap_err()
+            .to_string()
+            .contains("disabled")
+    );
+    assert_eq!(system.calls.borrow().len(), 2);
+}
+
+#[test]
+fn missing_schema_and_stale_live_session_each_trigger_one_redeploy() {
+    for missing in [false, true] {
+        let (_tmp, target, system) = managed_profile();
+        system.enabled.set(Some(0x404));
+        if missing {
+            fs::remove_file(target.join("build/quick_hk.schema.yaml")).unwrap();
+        } else {
+            system
+                .probes
+                .borrow_mut()
+                .push_back(ServerState::OtherSchema);
+        }
+        system.probes.borrow_mut().push_back(ServerState::Ready(9));
+        assert_eq!(
+            weasel::check_typing(&system, &target, Mode::Repair)
+                .unwrap()
+                .repairs,
+            ["deploy"]
+        );
+        assert_eq!(*system.calls.borrow(), ["deploy"]);
+    }
+}
+
+#[test]
+fn no_mutations_on_unmanaged_or_changed_profile() {
+    let (_tmp, target, system) = managed_profile();
+    fs::write(target.join(CUSTOM), b"user preference").unwrap();
+    assert!(weasel::check_typing(&system, &target, Mode::Repair).is_err());
+    assert_eq!(fs::read(target.join(CUSTOM)).unwrap(), b"user preference");
+    fs::remove_file(target.join(setup::MARKER)).unwrap();
+    assert!(weasel::check_typing(&system, &target, Mode::Repair).is_err());
+    assert!(system.calls.borrow().is_empty());
+}
+
+#[test]
+fn absent_server_never_reports_ready_or_loops_starting_processes() {
+    let (_tmp, target, system) = managed_profile();
+    system.enabled.set(Some(0x404));
+    assert!(weasel::check_typing(&system, &target, Mode::Check).is_err());
+    assert!(system.calls.borrow().is_empty());
+    assert!(weasel::check_typing(&system, &target, Mode::Repair).is_err());
+    assert_eq!(*system.calls.borrow(), ["server"]);
+}
+
+#[test]
+fn setup_can_restore_a_missing_unchanged_bundled_file() {
+    let (_tmp, source, target) = fixture();
+    let backup = setup::install(&target, &source, &Settings::default()).unwrap();
+    fs::remove_file(target.join(FILES[0])).unwrap();
+    assert_eq!(
+        setup::install(&target, &source, &Settings::default()).unwrap(),
+        backup
+    );
+    assert_eq!(
+        fs::read(target.join(FILES[0])).unwrap(),
+        fs::read(source.join(FILES[0])).unwrap()
+    );
 }
 
 #[test]

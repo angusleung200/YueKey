@@ -3,6 +3,7 @@ pub mod badge;
 pub mod input;
 pub mod self_test;
 pub mod system;
+mod typing;
 pub mod visual;
 pub use badge::Badge;
 pub use input::WindowsInput;

@@ -97,6 +97,7 @@ pub struct Application {
     initialized: bool,
     message: String,
     folder: PathBuf,
+    typing: Option<Result<(), String>>,
     microphones: Vec<(String, String)>,
     epoch: Instant,
     reported: Option<(String, bool, bool)>,
@@ -118,6 +119,7 @@ impl Application {
             initialized: false,
             message: "準備就緒 · Ready".into(),
             folder: native::rime_directory()?,
+            typing: None,
             microphones: Vec::new(),
             epoch: Instant::now(),
             reported: None,
@@ -128,6 +130,13 @@ impl Application {
             return;
         }
         self.initialized = true;
+        if self.folder.join(setup::MARKER).is_file() {
+            self.typing = Some(
+                weasel::check_typing(&WindowsSystem, &self.folder, weasel::Mode::Repair)
+                    .map(|_| ())
+                    .map_err(|e| format!("{e:#}")),
+            );
+        }
         match WindowsInput::new().and_then(|input| {
             self.input = Some(input);
             self.badge = Some(Badge::new()?);
@@ -303,10 +312,15 @@ impl Application {
 impl Backend for Application {
     fn status(&mut self) -> Status {
         self.initialize();
-        let engine = weasel::detect(&WindowsSystem);
-        let typing_ready = matches!(engine, Ok(Some(_)))
-            && self.folder.join("yuekey-install.json").is_file()
-            && self.folder.join("build/quick_hk.table.bin").is_file();
+        let (typing_ready, hint) = match &self.typing {
+            Some(Ok(())) => (
+                true,
+                "小狼毫已啟用，港式速成已載入。 · Weasel is enabled and Quick is loaded."
+                    .to_owned(),
+            ),
+            Some(Err(reason)) => (false, reason.clone()),
+            None => (false, String::new()),
+        };
         Status {
             typing_ready,
             speech_ready: self.worker.is_some(),
@@ -314,10 +328,7 @@ impl Backend for Application {
             microphones: self.microphones.clone(),
             folder: self.folder.to_string_lossy().into_owned(),
             message: self.message.clone(),
-            hint: engine
-                .err()
-                .map(|e| e.to_string())
-                .unwrap_or_else(|| "Win + Space → 小狼毫 · 港式速成".into()),
+            hint,
         }
     }
     fn perform(&mut self, action: Action, settings: Settings) -> Result<String> {
@@ -338,21 +349,30 @@ impl Backend for Application {
         self.cancel();
         let text = match action {
             Action::Setup => {
-                weasel::configure_typing(
+                let result = weasel::configure_typing(
                     &WindowsSystem,
                     &native::resources()?,
                     &self.folder,
                     &settings,
                     true,
-                )?;
+                );
+                self.typing = Some(result.as_ref().map(|_| ()).map_err(|e| format!("{e:#}")));
+                result?;
                 settings.save(&settings_path())?;
                 "速成已就緒 · Typing is ready. Win + Space → 小狼毫 · 港式速成".into()
             }
             Action::Apply => {
-                if let Some(engine) = weasel::detect(&WindowsSystem)? {
-                    if self.folder.join("yuekey-install.json").is_file() {
+                if weasel::detect(&WindowsSystem)?.is_some() {
+                    if self.folder.join(setup::MARKER).is_file() {
                         setup::apply_settings(&self.folder, &settings)?;
-                        weasel::deploy(&WindowsSystem, &engine, &self.folder, true)?;
+                        let result = weasel::check_typing(
+                            &WindowsSystem,
+                            &self.folder,
+                            weasel::Mode::Deploy,
+                        );
+                        self.typing =
+                            Some(result.as_ref().map(|_| ()).map_err(|e| format!("{e:#}")));
+                        result?;
                     }
                 }
                 settings.save(&settings_path())?;
@@ -379,6 +399,7 @@ impl Backend for Application {
             },
             Action::Remove => {
                 let preserved = setup::uninstall(&self.folder)?;
+                self.typing = None;
                 if let Some(engine) = weasel::detect(&WindowsSystem)? {
                     weasel::deploy(&WindowsSystem, &engine, &self.folder, false)?;
                 }
