@@ -1,5 +1,7 @@
 # 粵鍵 YueKey
 
+**[粵鍵官方網站](https://angusleung200.github.io/YueKey/)** · [下載輸入法](https://angusleung200.github.io/YueKey/#downloads) · [試打速成](https://angusleung200.github.io/YueKey/#try)
+
 ![打字・講嘢・隨你。Cantonese, at your fingertips.](docs/images/yuekey-hero.png)
 
 [![Build and release](https://github.com/angusleung200/YueKey/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/angusleung200/YueKey/actions/workflows/ci.yml) [![Download v0.7.0](https://img.shields.io/badge/Download-v0.7.0-007D75)](https://github.com/angusleung200/YueKey/releases/tag/v0.7.0) [![MIT](https://img.shields.io/badge/code-MIT-102F37)](LICENSE)
