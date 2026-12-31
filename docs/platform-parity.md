@@ -90,7 +90,7 @@ Weasel uses `style/preedit_type: composition` with inline preedit enabled for ty
 
 Configured automated checks include actual Rime candidate selection and continuation cancellation, Fcitx5 D-Bus input contexts and secure-field flags, the production KDE controller with a deterministic audio worker, Windows upgrade/preservation contracts, real Windows file locking, installer startup/repair/removal and CPU recognition of a public Cantonese WAV. Tests do not open the user's microphone.
 
-The shared implementation provides the feature list above. Workflow definitions are not execution results for the Rust migration. This does not establish compatibility with every application: KDE XIM clients lack reliable secure-field information; Windows requires a supported UI Automation Edit/Document control at normal privilege. Hardware microphones, a full KDE Wayland session and the Windows 11 application matrix still require hands-on checks. See [compatibility.md](compatibility.md) and [dictation-validation.md](dictation-validation.md).
+The shared implementation provides the feature list above. Application support depends on the input method. KDE XIM clients lack reliable secure-field information; Windows requires a supported UI Automation Edit/Document control at normal privilege. Hardware microphones, a full KDE Wayland session and the Windows 11 application matrix still require hands-on checks. See [compatibility.md](compatibility.md) and [dictation-validation.md](dictation-validation.md).
 
 上述功能已在程式及安裝流程提供；測試範圍不等同所有應用程式均已驗證。KDE 的 XIM 欄位及 Windows 無法識別／較高權限欄位不支援語音。真實麥克風、完整 KDE Wayland 桌面及 Windows 11 應用程式仍需實機檢查。
 

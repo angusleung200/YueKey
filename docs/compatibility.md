@@ -1,18 +1,24 @@
 # 驗證範圍 · Validation scope
 
-目前原始碼使用 Rust 及 Slint。以下歷史紀錄保留舊 Python、GTK 及 PyInstaller 版本的指令、數據及 CI 連結，不能作為本次遷移的通過證據。舊指令只供重現歷史版本，不適用於目前 checkout。
+[移除 Python 後的測試紀錄](https://github.com/angusleung200/YueKey/actions/runs/52968521579)涵蓋 Ubuntu 26.04 amd64、arm64 及 Windows x64、x86、ARM64。五個目標均通過。每個新版本會在發佈前重跑同一套檢查。
 
-The current source uses Rust and Slint. The historic records below retain commands, measurements, and CI links for earlier Python, GTK, and PyInstaller versions. They are not evidence that the migration passed. Historic commands apply to their original revisions.
+[The Rust migration build](https://github.com/angusleung200/YueKey/actions/runs/52968521579) passed on both Ubuntu 26.04 targets and all three Windows targets after Python removal. Each tagged release runs the checks again before publication.
 
-現行測試指令見[開發指南](DEVELOPING.md)，測試定義見 [CI 工作流程](../.github/workflows/ci.yml)。`make test` 包含 Rust、librime、原生語音、C++、D-Bus 及 Slint 圖片檢查。CI 另定義安裝、修復及移除測試。這些是預定檢查範圍，沒有在本文新增任何執行結果。
+| 平台 · Platform | 自動檢查 · Automated checks |
+| --- | --- |
+| Linux | IBus、Fcitx5 實際選字、語音橋接、升級及移除後的資料保留。Real input, D-Bus dictation, package upgrades and data preservation. |
+| Windows | 小狼毫輸入、安裝與修復、UI Automation 焦點及密碼欄保護。Weasel typing, installation, repair, focus and password guards. |
+| 共用 · Both | Slint 四頁設定、CPU 靜音及廣東話錄音。All four Slint pages, silence and a Cantonese recording on CPU. |
 
-See the [development guide](DEVELOPING.md) for current commands and the [CI workflow](../.github/workflows/ci.yml) for configured checks. `make test` includes Rust, librime, native speech, C++, D-Bus, and Slint captures. CI also defines installation, repair, and removal checks. These describe configured coverage. This document adds no new execution results.
+x86 在 WOW64 測試。完整 32 位元 Windows、GNOME 及 KDE Wayland 工作階段、實體麥克風和個別應用程式仍需實機驗證。
 
-完整 GNOME 及 KDE Wayland 桌面、實機麥克風、Windows 應用程式欄位及不同音訊驅動仍須實際驗證。Xvfb、公開 WAV 及 UI Automation 測試不能代替所有使用情境。Windows x86 的 WOW64 測試不能證明完整 32 位元 Windows 安裝相容。
+The x86 tests use WOW64. Full 32-bit Windows installations, GNOME and KDE Wayland sessions, physical microphones and individual applications still require hands-on checks.
 
-Full GNOME and KDE Wayland sessions, physical microphones, Windows application fields, and audio drivers still need hands-on validation. Xvfb, public WAV, and UI Automation checks do not establish every use case. WOW64 checks do not validate a complete 32-bit Windows installation.
+[重現測試 · Run the tests](DEVELOPING.md) · [工作流程 · CI](../.github/workflows/ci.yml)
 
-## 歷史紀錄 · Historic record
+---
+
+*早期版本紀錄 · Historical results for earlier releases*
 
 ## Compatibility and release checks
 
@@ -87,7 +93,7 @@ The script refuses to run outside a root Docker container. It is intended for
 fresh disposable containers with no personal home or desktop bus mounted.
 The GitHub Actions workflow performs the full build and these checks. Both
 Ubuntu and Windows jobs passed on 2026-09-13 in
-[run 34740387882](https://github.com/angusleung-armitage/YueKey/actions/runs/34740387882).
+[run 34740387882](https://github.com/angusleung200/YueKey/actions/runs/34740387882).
 
 ### Live release matrix — must be recorded separately
 
@@ -153,7 +159,7 @@ shutdown failures. Windows setup EXE integration results are recorded with the
 GitHub release workflow; real Windows microphone/application checks remain
 separate from these automated tests.
 
-The Windows installer checks also passed in [run 34741463809](https://github.com/angusleung-armitage/YueKey/actions/runs/34741463809)
+The Windows installer checks also passed in [run 34741463809](https://github.com/angusleung200/YueKey/actions/runs/34741463809)
 at commit `cb0afe5`: 11 Windows tests and 6 subtests, both official Weasel DLL
 architectures, setup and same-version repair into a path with spaces and Chinese
 characters, running-companion rejection, and uninstall preservation. The
@@ -178,7 +184,7 @@ Windows file locking and the installed companion/runtime. Results are available
 with the 0.4.0 GitHub Actions release run.
 
 The full Linux and Windows workflows passed at `efaf38d` in
-[run 34743641409](https://github.com/angusleung-armitage/YueKey/actions/runs/34743641409).
+[run 34743641409](https://github.com/angusleung200/YueKey/actions/runs/34743641409).
 Windows passed 15 tests and 6 subtests, actual Weasel 0.17.4 in both architectures,
 exclusive learning-lock/reset checks, and the installed EXE's settings controls,
 nonactivating indicator, Unicode/password guards and public Cantonese CPU fixture.
@@ -199,7 +205,7 @@ parameters; real microphone hardware checks remain necessary.
 ### YueKey 0.5.0 all-in-one and architecture validation
 
 Verified on 2026-09-13 at commit `1adac1a57759e87e4444e89fccc95a23ea289eb1`,
-[Actions run 34746384659](https://github.com/angusleung-armitage/YueKey/actions/runs/34746384659).
+[Actions run 34746384659](https://github.com/angusleung200/YueKey/actions/runs/34746384659).
 Every required architecture job passed:
 
 | Target | Checks |
@@ -234,7 +240,7 @@ was tested under WOW64, not a complete 32-bit Windows installation. See
 ### Windows integrated setup and desktop interface — 2026-09-13
 
 At `477d139`, the Windows x64, x86 and ARM64 jobs passed in
-[run 34751815886](https://github.com/angusleung-armitage/YueKey/actions/runs/34751815886).
+[run 34751815886](https://github.com/angusleung200/YueKey/actions/runs/34751815886).
 Each installed the verified official Weasel prerequisite on a clean disposable
 runner, registered the Traditional Chinese input profile, and automatically
 deployed YueKey. Repair reused the engine and original backup. Removal retained

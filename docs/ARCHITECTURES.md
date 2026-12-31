@@ -1,10 +1,10 @@
 # 架構與支援範圍 · Architectures and support
 
-原生執行檔、Rime 插件及語音函式庫須按 CPU 架構分別建置。下表列出目前工作流程定義的目標及檢查，不代表本次 Rust 遷移已在 CI 通過。
+原生執行檔、Rime 插件及語音函式庫須按 CPU 架構分別建置。請按系統及處理器選擇安裝檔。
 
-Native executables, Rime plugins, and speech libraries need separate builds for each CPU architecture. This table describes the current workflow targets and checks. It does not claim that CI has passed for the Rust migration.
+Native executables, Rime plugins, and speech libraries need separate builds for each CPU architecture. Choose the installer that matches your operating system and processor.
 
-| 目標 · Target | 安裝檔 · Installer | 預定 CI 環境 · Configured CI environment |
+| 目標 · Target | 安裝檔 · Installer | 測試環境 · CI environment |
 | --- | --- | --- |
 | Ubuntu / Kubuntu 26.04 amd64 | `yuekey_*_amd64.deb` | `ubuntu-24.04` runner, Ubuntu 26.04 container |
 | Ubuntu / Kubuntu 26.04 arm64 | `yuekey_*_arm64.deb` | `ubuntu-24.04-arm` runner, Ubuntu 26.04 container |
@@ -46,4 +46,4 @@ The Windows workflow defines installation, repair, removal, Weasel input, UI Aut
 
 Linux i386, Linux ARM32, and universal DEBs across Ubuntu releases are not built. The speech runtime manifest contains only the five targets above. Renaming a package or using `Architecture: all` cannot convert native binaries.
 
-[工作流程定義 · Workflow](../.github/workflows/ci.yml) · [建置指令 · Build commands](DEVELOPING.md) · [歷史驗證 · Historic validation](compatibility.md) · [小狼毫來源 · Weasel source](WEASEL.md)
+[工作流程定義 · Workflow](../.github/workflows/ci.yml) · [建置指令 · Build commands](DEVELOPING.md) · [驗證紀錄 · Validation](compatibility.md) · [小狼毫來源 · Weasel source](WEASEL.md)

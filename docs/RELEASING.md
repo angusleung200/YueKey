@@ -6,8 +6,8 @@ Pushes to `main`, pull requests, and manual runs build Rust, Slint, and native s
 
 ## 準備版本 · Prepare the version
 
-1. 同步 `VERSION`、各 crate 及 `xtask` 的 `Cargo.toml`、`Cargo.lock`、`CMakeLists.txt`、schema 資料版本及文件範例。此遷移維持 0.6.9，不要僅為換語言增加版本。<br>
-   Keep `VERSION`, crate and `xtask` manifests, `Cargo.lock`, `CMakeLists.txt`, schema data versions, and documentation examples consistent. This migration retains 0.6.9. Changing implementation language alone does not change the version.
+1. 同步 `VERSION`、各 crate 及 `xtask` 的 `Cargo.toml`、`Cargo.lock`、`CMakeLists.txt`、schema 資料版本及文件範例。<br>
+   Keep `VERSION`, crate and `xtask` manifests, `Cargo.lock`, `CMakeLists.txt`, schema data versions, and documentation examples consistent.
 2. 更新 `docs/RELEASE.md`，只記錄實際功能及已執行的驗證。保留歷史結果的版本及日期。<br>
    Update `docs/RELEASE.md` with the actual scope and executed validation. Keep revision and date context for historic results.
 3. 依[開發指南](DEVELOPING.md)建置及測試。檢查 Linux amd64、arm64 及 Windows x64、x86、ARM64 的實際工作流程結果。<br>
@@ -15,9 +15,9 @@ Pushes to `main`, pull requests, and manual runs build Rust, Slint, and native s
 4. 核對授權及對應字典來源封存。Slint 進階頁的 `AboutSlint` 鳴謝須保留。<br>
    Check licenses and the corresponding dictionary source archive. Retain `AboutSlint` attribution on Advanced.
 
-不再以 Python、pip、PyInstaller 或舊 `tools/*.py` 建置發行產物。舊 Python 檔案是歷史原始碼，原生套件 audit 會拒絕 Python 執行環境及程式檔案。
+原生套件檢查會拒絕 Python 執行環境、原始碼及位元碼。
 
-Release builds use Rust `xtask` rather than Python packaging tools. Old Python files remain historical source. Native package audits reject Python runtimes and program files.
+The package audit rejects Python runtimes, source files and bytecode.
 
 ## 版本標籤 · Version tags
 

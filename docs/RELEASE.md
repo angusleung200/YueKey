@@ -1,30 +1,29 @@
-# 粵鍵 YueKey 0.6.9
+## 粵鍵 0.7.0 · Rust + Slint
 
-目前原始碼改用 Rust 及共用 Slint 介面，包含原生 CLI、部署、語音 worker 及建置工具。版本仍是 0.6.9。套件需按目前工作流程重新建置並驗證；本段不聲稱 CI 已通過，也不代表已發佈新套件。
+粵鍵改用 Rust，Ubuntu、Kubuntu 同 Windows 共用一套中英雙語設定介面。打字同廣東話語音辨識都喺本機處理，毋須安裝 Python 或 GPU 驅動程式。
 
-The source now uses Rust and a shared Slint interface, including the native CLI, deployment, speech worker, and build tools. The version remains 0.6.9. Rebuild and validate packages with the current workflow. This note claims neither a passing CI run nor a newly published package.
+YueKey now uses Rust and a shared bilingual Slint interface. Quick input and Cantonese dictation run locally on the CPU. No Python installation or GPU driver is required.
 
-Slint、原生語音函式庫及 Rust 依賴保留各自授權，詳見 [THIRD_PARTY.md](../THIRD_PARTY.md)。建置步驟見[開發指南](DEVELOPING.md)。
+### 下載 · Choose your installer
 
-Slint, native speech libraries, and Rust dependencies retain their own licenses. See [attribution](../THIRD_PARTY.md) and the [development guide](DEVELOPING.md).
+| 系統 · Platform | 安裝檔 · Installer | 免安裝版 · Portable |
+| --- | --- | --- |
+| Windows 10 / 11 · Intel / AMD 64-bit | [Setup EXE · x64](https://github.com/angusleung200/YueKey/releases/download/v0.7.0/YueKey-0.7.0-windows-x64-setup.exe) | [ZIP · x64](https://github.com/angusleung200/YueKey/releases/download/v0.7.0/YueKey-0.7.0-windows-x64.zip) |
+| Windows 10 · 32-bit | [Setup EXE · x86](https://github.com/angusleung200/YueKey/releases/download/v0.7.0/YueKey-0.7.0-windows-x86-setup.exe) | [ZIP · x86](https://github.com/angusleung200/YueKey/releases/download/v0.7.0/YueKey-0.7.0-windows-x86.zip) |
+| Windows 11 · ARM64 | [Setup EXE · ARM64](https://github.com/angusleung200/YueKey/releases/download/v0.7.0/YueKey-0.7.0-windows-arm64-setup.exe) | [ZIP · ARM64](https://github.com/angusleung200/YueKey/releases/download/v0.7.0/YueKey-0.7.0-windows-arm64.zip) |
+| Ubuntu / Kubuntu 26.04 · Intel / AMD 64-bit | [DEB · amd64](https://github.com/angusleung200/YueKey/releases/download/v0.7.0/yuekey_0.7.0-1_amd64.deb) | — |
+| Ubuntu / Kubuntu 26.04 · ARM64 | [DEB · arm64](https://github.com/angusleung200/YueKey/releases/download/v0.7.0/yuekey_0.7.0-1_arm64.deb) | — |
 
-## 原有 0.6.9 發行紀錄 · Historic 0.6.9 release notes
+[SHA256SUMS](https://github.com/angusleung200/YueKey/releases/download/v0.7.0/SHA256SUMS) · [原始碼及字典資料 · Source and dictionary inputs](https://github.com/angusleung200/YueKey/releases/download/v0.7.0/YueKey-0.7.0-source.tar.gz)
 
-以下內容保留原有版本紀錄，其驗證描述只適用於當時的 Python 實作。
+### 升級 · Upgrading from 0.6.9
 
-The following notes describe the earlier Python implementation. Their validation statements apply only to that revision.
+- **設定及學習 · Preferences and learning**　沿用原有 13 項設定、選字學習及備份，毋須重設。Your 13 preferences, learned words and backups carry over.
+- **Windows**　先關閉粵鍵，再執行相應架構嘅安裝檔。小狼毫隨安裝檔提供，首次啟用語音時會下載約 302 MB 模型。Close YueKey before running Setup. Weasel is included. First-time voice setup downloads about 302 MB of models.
+- **Ubuntu / Kubuntu**　安裝對應嘅 DEB 後，以一般使用者執行 `quick-hk setup` 同 `quick-hk configure`。DEB 已包括語音模型。Install the matching DEB, then run `quick-hk setup` and `quick-hk configure` as your desktop user. The DEB includes the voice models.
 
-粵鍵 YueKey 0.6.9 修正 Windows 右邊的鍵盤識別：以「中」取代小狼毫的 W。英文鍵盤在這個位置顯示 ENG；左邊「港／A」的輸入模式圖示及「粵」應用程式圖示維持不變。
+Windows 安裝檔未經程式碼簽署，請先核對 SHA-256。x86 測試環境係 WOW64。自動語音測試使用公開廣東話錄音，實際收音效果視乎裝置及應用程式。
 
-YueKey 0.6.9 replaces the Windows keyboard identifier W with 中, in the position where an English keyboard displays ENG. The separate 港/A input-mode icons and 粵 application logo are unchanged.
+Windows installers are unsigned. Check SHA-256 before installation. Windows x86 tests run under WOW64. Automated speech tests use a public Cantonese recording. Microphone behavior varies by device and app.
 
-- **安裝 / Install:** close YueKey and run the new setup EXE. Approve the administrator prompt for the bundled **YueKey Keyboard Icon** component. It changes the shared Windows Weasel profile icon registration and backs up the original values; no Weasel binaries are modified. Existing matching installations are reused. The portable ZIP includes the same component through **Set up typing**.
-- **顯示 / Display:** switch to another keyboard and back after installation. If Windows retains a cached icon, sign out and back in when convenient. YueKey never restarts Explorer or ends your session automatically. Win + Space retains the registered Weasel name.
-- **還原 / Restore:** uninstall **YueKey Keyboard Icon** from Windows Installed apps to restore the original icons. Later customizations are preserved. Removing the per-user YueKey app retains the shared icon component and Weasel engine for other users.
-- **驗證 / Validation:** Windows installer CI checks the actual 中 resource at 16, 20, 24, 32, 40 and 48 pixels on x64, x86 and ARM64, installation and repair, exact restoration of registry value types and missing values, and preservation of later customizations. Existing typing, candidate layout and CPU dictation checks also run.
-- **Windows downloads:** choose the `windows-x64`, `windows-x86` or `windows-arm64` setup EXE. Weasel is included; voice models download on first enable. Portable ZIPs are also available.
-- **Ubuntu / Kubuntu 26.04:** packages are provided for amd64 and arm64. This Windows keyboard-icon change does not require an Ubuntu update. Existing GNOME extension updates still require a new login to load refreshed JavaScript.
-- **Limits:** no Linux i386/ARM32 packages or universal DEB for older distributions. Windows x86 is tested under WOW64. Hardware microphones and individual applications still need hands-on checks; Windows packages are not code-signed.
-- **授權 / License:** original YueKey code and artwork are MIT. Weasel is GPL-3.0; dictionaries, models and runtimes retain their licenses. [Weasel binary and corresponding upstream source](https://github.com/angusleung-armitage/YueKey/blob/v0.6.9/docs/WEASEL.md).
-
-[Linux 中英指南 / Guide](https://github.com/angusleung-armitage/YueKey/blob/v0.6.9/docs/INSTALL.md) · [Windows guide](https://github.com/angusleung-armitage/YueKey/blob/v0.6.9/docs/WINDOWS.md) · [標點對照 / Symbols](https://github.com/angusleung-armitage/YueKey/blob/v0.6.9/docs/PUNCTUATION.md)
+[Linux 指南 · Linux guide](https://github.com/angusleung200/YueKey/blob/v0.7.0/docs/INSTALL.md) · [Windows 指南 · Windows guide](https://github.com/angusleung200/YueKey/blob/v0.7.0/docs/WINDOWS.md) · [第三方授權 · Licenses](https://github.com/angusleung200/YueKey/blob/v0.7.0/THIRD_PARTY.md) · [完整變更 · Changelog](https://github.com/angusleung200/YueKey/compare/v0.6.9...v0.7.0)

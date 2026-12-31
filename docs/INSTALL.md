@@ -15,9 +15,9 @@ The product is **YueKey**; the package is `yuekey` and commands remain `quick-hk
 <a id="build"></a>
 ## 1. 準備安裝套件 · Prepare the packages
 
-可先到 [GitHub Releases](https://github.com/angusleung-armitage/YueKey/releases) 免費下載本平台單一 all-in-one `.deb` 及 `SHA256SUMS`，放入 `dist/` 資料夾，然後跳到 GNOME／KDE 安裝步驟。只核對已下載的檔案時可用 `sha256sum --check --ignore-missing SHA256SUMS`。
+可先到 [GitHub Releases](https://github.com/angusleung200/YueKey/releases/tag/v0.7.0) 免費下載本平台單一 all-in-one `.deb` 及 `SHA256SUMS`，放入 `dist/` 資料夾，然後跳到 GNOME／KDE 安裝步驟。只核對已下載的檔案時可用 `sha256sum --check --ignore-missing SHA256SUMS`。
 
-Download the single all-in-one `.deb` and `SHA256SUMS` for free from [GitHub Releases](https://github.com/angusleung-armitage/YueKey/releases), place them in a `dist/` folder, then continue to GNOME/KDE installation. To verify only the files you downloaded, use `sha256sum --check --ignore-missing SHA256SUMS`.
+Download the single all-in-one `.deb` and `SHA256SUMS` for free from [GitHub Releases](https://github.com/angusleung200/YueKey/releases/tag/v0.7.0), place them in a `dist/` folder, then continue to GNOME/KDE installation. To verify only the files you downloaded, use `sha256sum --check --ignore-missing SHA256SUMS`.
 
 以下由原始碼建置本機 `.deb`。先安裝 [Docker Engine](https://docs.docker.com/engine/install/ubuntu/)，確認 `docker version` 能連接 Docker，再在包含 `Dockerfile.dev` 的專案根目錄執行：
 
@@ -38,7 +38,7 @@ After the build, `dist/` should contain these files for this version:
 
 | 套件 · Package | 用途 · Purpose |
 | --- | --- |
-| `yuekey_0.6.9-1_amd64.deb` **或 / or** `yuekey_0.6.9-1_arm64.deb` | 一個檔案包含全部 YueKey 元件及 CPU 語音模型／All YueKey components and CPU speech models |
+| `yuekey_0.7.0-1_amd64.deb` **或 / or** `yuekey_0.7.0-1_arm64.deb` | 一個檔案包含全部 YueKey 元件及 CPU 語音模型／All YueKey components and CPU speech models |
 | `SHA256SUMS` | 套件檢查碼／Package checksums |
 
 建置使用主機的 CPU 架構；各架構須分別建置。執行 `dpkg --print-architecture` 選擇對應檔案。此版本不提供 Linux i386／ARM32；亦不支援以強制架構選項安裝錯誤 DEB。詳見[架構指南](ARCHITECTURES.md)。
@@ -62,7 +62,7 @@ If you already have these packages, continue below. Docker is used for building;
 Run from the project root:
 
 ```bash
-sudo apt install ./dist/yuekey_0.6.9-1_$(dpkg --print-architecture).deb
+sudo apt install ./dist/yuekey_0.7.0-1_$(dpkg --print-architecture).deb
 quick-hk setup --frontend ibus
 ```
 
@@ -156,7 +156,7 @@ Version 0.6.6 places a green microphone capsule below the caret, near the text-s
 ## 5. Kubuntu KDE：安裝速成 · Install Quick input
 
 ```bash
-sudo apt install ./dist/yuekey_0.6.9-1_$(dpkg --print-architecture).deb
+sudo apt install ./dist/yuekey_0.7.0-1_$(dpkg --print-architecture).deb
 quick-hk setup --frontend fcitx5
 ```
 
@@ -203,6 +203,7 @@ quick-hk configure --frontend fcitx5
 ```
 
 
+<a id="settings"></a>
 ## 6. 常用操作與設定 · Everyday use and settings
 
 Rust 版本以 Slint 與 Windows 共用四頁設定介面。升級後重新開啟 **粵鍵 YueKey** 或執行 `quick-hk configure` 即可使用；更新設定視窗毋須登出。Kubuntu 使用 `quick-hk configure --frontend fcitx5`。

@@ -1,8 +1,8 @@
 # 實作與邊界 · Implementation and boundaries
 
-YueKey 的 Rust workspace 共用設定、Rime 資料及 Slint 介面，保留各桌面的原生輸入法整合。產品名稱為粵鍵，Linux 指令沿用 `quick-hk`，Rime 方案沿用港式速成，版本維持 0.6.9。
+YueKey 的 Rust workspace 共用設定、Rime 資料及 Slint 介面，保留各桌面的原生輸入法整合。產品名稱為粵鍵，Linux 指令沿用 `quick-hk`，Rime 方案沿用港式速成。
 
-The Rust workspace shares settings, Rime data, and the Slint interface while retaining native desktop input integration. The product is YueKey, the Linux command remains `quick-hk`, and the Rime scheme remains 港式速成. The version stays 0.6.9.
+The Rust workspace shares settings, Rime data, and the Slint interface while retaining native desktop input integration. The product is YueKey, the Linux command remains `quick-hk`, and the Rime scheme remains 港式速成.
 
 ## Workspace
 
@@ -56,8 +56,8 @@ Focus, input activity, cancellation, and secure-field metadata constrain result 
 
 ## 建置與驗證 · Builds and validation
 
-GitHub Actions 定義共用資料、兩個 Linux 架構及三個 Windows 架構的檢查。版本標籤匹配 `VERSION` 且矩陣完成後，發行工作核對完整產物及檢查碼。工作流程定義不代表已通過驗證。
+GitHub Actions 定義共用資料、兩個 Linux 架構及三個 Windows 架構的檢查。版本標籤匹配 `VERSION` 且矩陣完成後，發行工作核對完整產物及檢查碼。
 
-GitHub Actions defines shared-data checks, two Linux targets, and three Windows targets. After the matrix succeeds, a tag matching `VERSION` permits release assembly and checksum verification. Workflow configuration does not establish a passing result.
+GitHub Actions defines shared-data checks, two Linux targets, and three Windows targets. After the matrix succeeds, a tag matching `VERSION` permits release assembly and checksum verification.
 
 [開發指令 · Development](DEVELOPING.md) · [驗證範圍 · Validation](compatibility.md) · [授權 · Licenses](../THIRD_PARTY.md)

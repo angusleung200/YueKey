@@ -324,9 +324,7 @@ impl Backend for Application {
         self.initialize();
         settings.validate()?;
         if matches!(action, Action::OpenGuide) {
-            native::open(
-                "https://github.com/angusleung-armitage/YueKey/blob/main/docs/WINDOWS.md",
-            )?;
+            native::open("https://github.com/angusleung200/YueKey/blob/main/docs/WINDOWS.md")?;
             return Ok(self.message.clone());
         }
         if matches!(action, Action::OpenFolder) {

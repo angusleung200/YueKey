@@ -119,7 +119,7 @@ fn finish(path: &Path, architecture: &str, version: &str, machine: u16) -> Resul
     writeln!(control, "Installed-Size: {installed_size}")?;
     let destination = Path::new("dist").join(format!("yuekey_{version}_{architecture}.deb"));
     run(Command::new("dpkg-deb")
-        .env("SOURCE_DATE_EPOCH", "1789171200")
+        .env("SOURCE_DATE_EPOCH", "1798675200")
         .args(["--root-owner-group", "--build"])
         .arg(path)
         .arg(destination))?;
@@ -173,7 +173,7 @@ libfontconfig1, libxkbcommon0, libx11-6, libwayland-client0, libxcb1"
     fs::write(
         target.join("DEBIAN/control"),
         format!(
-            "Package: yuekey\nVersion: {version}\nArchitecture: {architecture}\nMaintainer: YueKey contributors <quick-hk@users.noreply.github.com>\nSection: utils\nPriority: optional\nDepends: {depends}\nConflicts: quick-hk-core, quick-hk-predict, quick-hk-dictation, quick-hk-gnome, quick-hk-kde\nReplaces: quick-hk-core, quick-hk-predict, quick-hk-dictation, quick-hk-gnome, quick-hk-kde\nHomepage: https://github.com/angusleung-armitage/YueKey\nDescription: all-in-one Cantonese Quick input and CPU dictation\n Includes typing, settings and offline CPU Cantonese speech with models.\n"
+            "Package: yuekey\nVersion: {version}\nArchitecture: {architecture}\nMaintainer: YueKey contributors <quick-hk@users.noreply.github.com>\nSection: utils\nPriority: optional\nDepends: {depends}\nConflicts: quick-hk-core, quick-hk-predict, quick-hk-dictation, quick-hk-gnome, quick-hk-kde\nReplaces: quick-hk-core, quick-hk-predict, quick-hk-dictation, quick-hk-gnome, quick-hk-kde\nHomepage: https://github.com/angusleung200/YueKey\nDescription: all-in-one Cantonese Quick input and CPU dictation\n Includes typing, settings and offline CPU Cantonese speech with models.\n"
         ),
     )?;
     let docs = target.join("usr/share/doc/yuekey");
@@ -184,7 +184,7 @@ libfontconfig1, libxkbcommon0, libx11-6, libwayland-client0, libxcb1"
     copy("LICENSES", docs.join("licenses"))?;
     copy("THIRD_PARTY.md", docs.join("copyright"))?;
     licenses(&docs.join("licenses"))?;
-    gzip(format!("yuekey ({version}) resolute; urgency=medium\n\n  * Native Rust settings and CPU Cantonese dictation distribution.\n\n -- YueKey contributors <quick-hk@users.noreply.github.com>  Sat, 12 Sep 2026 00:00:00 +0000\n").as_bytes(),&docs.join("changelog.Debian.gz"))?;
+    gzip(format!("yuekey ({version}) resolute; urgency=medium\n\n  * Share the Slint settings UI and ship native CPU dictation without Python.\n\n -- YueKey contributors <quick-hk@users.noreply.github.com>  Thu, 31 Dec 2026 00:00:00 +0000\n").as_bytes(),&docs.join("changelog.Debian.gz"))?;
     copy(bin_dir.join("quick-hk"), target.join("usr/bin/quick-hk"))?;
     for name in [
         "quick_hk.schema.yaml",

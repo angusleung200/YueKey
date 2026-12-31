@@ -1,18 +1,18 @@
-# 驗證範圍 · Validation scope
+# 語音輸入驗證 · Dictation validation
 
-目前原始碼使用 Rust 及 Slint。以下歷史紀錄保留舊 Python、GTK 及 PyInstaller 版本的指令、數據及 CI 連結，不能作為本次遷移的通過證據。舊指令只供重現歷史版本，不適用於目前 checkout。
+[原生語音測試](https://github.com/angusleung200/YueKey/actions/runs/52968521579)以靜音及公開廣東話錄音驗證 CPU 辨識。測試要求靜音不產生文字，錄音結果包含「企鵝」。自動測試不會開啟麥克風。
 
-The current source uses Rust and Slint. The historic records below retain commands, measurements, and CI links for earlier Python, GTK, and PyInstaller versions. They are not evidence that the migration passed. Historic commands apply to their original revisions.
+[The native speech checks](https://github.com/angusleung200/YueKey/actions/runs/52968521579) require silence to produce no text and a public Cantonese WAV to produce a transcript containing 企鵝. The tests do not open a microphone.
 
-現行測試指令見[開發指南](DEVELOPING.md)，測試定義見 [CI 工作流程](../.github/workflows/ci.yml)。`make test` 包含 Rust、librime、原生語音、C++、D-Bus 及 Slint 圖片檢查。CI 另定義安裝、修復及移除測試。這些是預定檢查範圍，沒有在本文新增任何執行結果。
+粵鍵只會將辨識結果插入開始錄音時的欄位。密碼、私密及無法識別的欄位會停用語音。改變焦點、按 Esc 或打字會取消輸入。
 
-See the [development guide](DEVELOPING.md) for current commands and the [CI workflow](../.github/workflows/ci.yml) for configured checks. `make test` includes Rust, librime, native speech, C++, D-Bus, and Slint captures. CI also defines installation, repair, and removal checks. These describe configured coverage. This document adds no new execution results.
+YueKey inserts a result only into the original field. Password, private and unidentified fields block dictation. Changing focus, pressing Esc or typing cancels the request.
 
-完整 GNOME 及 KDE Wayland 桌面、實機麥克風、Windows 應用程式欄位及不同音訊驅動仍須實際驗證。Xvfb、公開 WAV 及 UI Automation 測試不能代替所有使用情境。Windows x86 的 WOW64 測試不能證明完整 32 位元 Windows 安裝相容。
+[目前測試 · Current checks](compatibility.md) · [測試指令 · Test commands](DEVELOPING.md)
 
-Full GNOME and KDE Wayland sessions, physical microphones, Windows application fields, and audio drivers still need hands-on validation. Xvfb, public WAV, and UI Automation checks do not establish every use case. WOW64 checks do not validate a complete 32-bit Windows installation.
+---
 
-## 歷史紀錄 · Historic record
+*早期版本紀錄 · Historical results for earlier releases*
 
 ## Dictation validation
 

@@ -6489,7 +6489,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.6.9"
+version = "0.7.0"
 dependencies = [
  "ab_glyph",
  "anyhow",
@@ -6549,7 +6549,7 @@ dependencies = [
 
 [[package]]
 name = "yuekey-cli"
-version = "0.6.9"
+version = "0.7.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -6561,7 +6561,7 @@ dependencies = [
 
 [[package]]
 name = "yuekey-core"
-version = "0.6.9"
+version = "0.7.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -6574,7 +6574,7 @@ dependencies = [
 
 [[package]]
 name = "yuekey-linux"
-version = "0.6.9"
+version = "0.7.0"
 dependencies = [
  "anyhow",
  "fs2",
@@ -6595,7 +6595,7 @@ dependencies = [
 
 [[package]]
 name = "yuekey-speech"
-version = "0.6.9"
+version = "0.7.0"
 dependencies = [
  "anyhow",
  "bzip2",
@@ -6615,7 +6615,7 @@ dependencies = [
 
 [[package]]
 name = "yuekey-ui"
-version = "0.6.9"
+version = "0.7.0"
 dependencies = [
  "anyhow",
  "image",
@@ -6626,7 +6626,7 @@ dependencies = [
 
 [[package]]
 name = "yuekey-windows"
-version = "0.6.9"
+version = "0.7.0"
 dependencies = [
  "anyhow",
  "libc",

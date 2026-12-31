@@ -1,8 +1,8 @@
 # 建置與測試 · Build and test
 
-在專案根目錄執行以下指令。`rust-toolchain.toml` 鎖定 Rust 1.101.0，`Cargo.lock` 鎖定依賴。Slint 與 `slint-build` 均鎖定 1.19.1。Python 原始碼保留作歷史參考，現行建置及執行環境使用 Rust。
+在專案根目錄執行以下指令。`rust-toolchain.toml` 鎖定 Rust 1.101.0，`Cargo.lock` 鎖定依賴。Slint 與 `slint-build` 均鎖定 1.19.1。建置、測試及執行粵鍵均毋須安裝 Python。
 
-Run these commands from the repository root. `rust-toolchain.toml` pins Rust 1.101.0, and `Cargo.lock` pins dependencies. Slint and `slint-build` are pinned to 1.19.1. Python sources remain as historical reference. Current builds and runtime use Rust.
+Run these commands from the repository root. `rust-toolchain.toml` pins Rust 1.101.0, and `Cargo.lock` pins dependencies. Slint and `slint-build` are pinned to 1.19.1. YueKey builds, tests and runs without Python.
 
 ## Ubuntu 26.04
 

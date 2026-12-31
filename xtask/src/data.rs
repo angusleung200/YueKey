@@ -175,9 +175,15 @@ pub fn check() -> Result<()> {
     );
     let raw = fs::read_to_string("build/data/quick_hk.dict.yaml")?;
     let payload = raw.split_once('\n').context("Missing dictionary header")?.1;
+    let version = format!("\nversion: '{VERSION}'\n");
     ensure!(
-        yuekey_core::digest(payload.as_bytes())
-            == "0dc8ed172041a787f1cd69db41e7f80972db05c5c4eab803ba9a9743cae2cd1e",
+        payload.contains(&version),
+        "Dictionary version must be {VERSION}"
+    );
+    let content = payload.replacen(&version, "\nversion: '<VERSION>'\n", 1);
+    ensure!(
+        yuekey_core::digest(content.as_bytes())
+            == "6b835367a41655c097fe4c4968493027f0d405e55a5363211e47539c0ed47a1a",
         "Dictionary content or ranking changed"
     );
     ensure!(

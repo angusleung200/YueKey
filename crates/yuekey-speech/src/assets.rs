@@ -73,7 +73,7 @@ pub fn download(url: &str, destination: &Path, expected: &str) -> Result<()> {
         Ok(Client::builder()
             .connect_timeout(Duration::from_secs(30))
             .timeout(Duration::from_secs(600))
-            .user_agent("YueKey/0.6.9")
+            .user_agent(concat!("YueKey/", env!("CARGO_PKG_VERSION")))
             .build()?)
     })
 }

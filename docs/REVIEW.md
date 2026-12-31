@@ -1,18 +1,12 @@
-# 驗證範圍 · Validation scope
+# 歷次程式碼審查 · Code review history
 
-目前原始碼使用 Rust 及 Slint。以下歷史紀錄保留舊 Python、GTK 及 PyInstaller 版本的指令、數據及 CI 連結，不能作為本次遷移的通過證據。舊指令只供重現歷史版本，不適用於目前 checkout。
+以下記錄保留審查當時的版本、測試及檔名。現行 Rust 版本的驗證範圍見[相容性紀錄](compatibility.md)。
 
-The current source uses Rust and Slint. The historic records below retain commands, measurements, and CI links for earlier Python, GTK, and PyInstaller versions. They are not evidence that the migration passed. Historic commands apply to their original revisions.
+These records refer to the versions, tests and file names in use at the time of review. See [current validation](compatibility.md) for the Rust build.
 
-現行測試指令見[開發指南](DEVELOPING.md)，測試定義見 [CI 工作流程](../.github/workflows/ci.yml)。`make test` 包含 Rust、librime、原生語音、C++、D-Bus 及 Slint 圖片檢查。CI 另定義安裝、修復及移除測試。這些是預定檢查範圍，沒有在本文新增任何執行結果。
+---
 
-See the [development guide](DEVELOPING.md) for current commands and the [CI workflow](../.github/workflows/ci.yml) for configured checks. `make test` includes Rust, librime, native speech, C++, D-Bus, and Slint captures. CI also defines installation, repair, and removal checks. These describe configured coverage. This document adds no new execution results.
-
-完整 GNOME 及 KDE Wayland 桌面、實機麥克風、Windows 應用程式欄位及不同音訊驅動仍須實際驗證。Xvfb、公開 WAV 及 UI Automation 測試不能代替所有使用情境。Windows x86 的 WOW64 測試不能證明完整 32 位元 Windows 安裝相容。
-
-Full GNOME and KDE Wayland sessions, physical microphones, Windows application fields, and audio drivers still need hands-on validation. Xvfb, public WAV, and UI Automation checks do not establish every use case. WOW64 checks do not validate a complete 32-bit Windows installation.
-
-## 歷史紀錄 · Historic record
+*早期版本紀錄 · Historical results for earlier releases*
 
 ## Code review — YueKey 0.3.0
 
@@ -25,9 +19,9 @@ it does not certify every desktop application or audio driver.
 
 | Priority | Finding and consequence | Fix and regression evidence |
 |---|---|---|
-| P2 | Windows used ordinary YAML loading and could discard duplicate settings or accept conflicting schema-list patches when rewriting `default.custom.yaml`. | Both platforms now use the strict parser in [rime_config.py](../src/quick_hk/rime_config.py). Windows tests reject duplicate keys, conflicting patches and malformed schema entries before creating any files. |
-| P2 | Both removal paths changed live files before checking later backups. A missing backup could leave only part of the typing scheme installed. Windows also validated manifest entries during mutation. | [Windows removal](../src/quick_hk/windows_setup.py) validates the full manifest and reads required backups first. [Ubuntu removal](../src/quick_hk/deployment.py) preflights both frontend plans. Fault tests verify every live file remains intact if a later backup or manifest entry is invalid. |
-| P2 | A PortAudio abort/close exception could escape the Windows UI callback or skip the decoder's end marker, leaving dictation stuck on “previous recording is still stopping.” | [WindowsRecording](../src/quick_hk/dictation_worker.py) serializes abort/close and handles errors while still releasing the decoder. Injected abort and close failures stop both threads without emitting a transcript. |
+| P2 | Windows used ordinary YAML loading and could discard duplicate settings or accept conflicting schema-list patches when rewriting `default.custom.yaml`. | Both platforms now use the strict parser in [rime_config.py](https://github.com/angusleung200/YueKey/blob/5c6c539eacd0ddd8a4f155ccd097e43b5f484298/src/quick_hk/rime_config.py). Windows tests reject duplicate keys, conflicting patches and malformed schema entries before creating any files. |
+| P2 | Both removal paths changed live files before checking later backups. A missing backup could leave only part of the typing scheme installed. Windows also validated manifest entries during mutation. | [Windows removal](https://github.com/angusleung200/YueKey/blob/5c6c539eacd0ddd8a4f155ccd097e43b5f484298/src/quick_hk/windows_setup.py) validates the full manifest and reads required backups first. [Ubuntu removal](https://github.com/angusleung200/YueKey/blob/5c6c539eacd0ddd8a4f155ccd097e43b5f484298/src/quick_hk/deployment.py) preflights both frontend plans. Fault tests verify every live file remains intact if a later backup or manifest entry is invalid. |
+| P2 | A PortAudio abort/close exception could escape the Windows UI callback or skip the decoder's end marker, leaving dictation stuck on “previous recording is still stopping.” | [WindowsRecording](https://github.com/angusleung200/YueKey/blob/5c6c539eacd0ddd8a4f155ccd097e43b5f484298/src/quick_hk/dictation_worker.py) serializes abort/close and handles errors while still releasing the decoder. Injected abort and close failures stop both threads without emitting a transcript. |
 
 Model-loading imports are also inside the setup error handler, so a missing
 runtime dependency produces a retryable error instead of leaving the button
@@ -53,7 +47,7 @@ before accepting another recording.
 ### Validation and remaining limits
 
 Local Ubuntu build and regression checks are recorded in
-[compatibility.md](compatibility.md). Both platform jobs passed in [run 34741463809](https://github.com/angusleung-armitage/YueKey/actions/runs/34741463809),
+[compatibility.md](compatibility.md). Both platform jobs passed in [run 34741463809](https://github.com/angusleung200/YueKey/actions/runs/34741463809),
 including the installed Windows executable and uninstall preservation. The
 version-tag workflow repeats these checks before publishing version 0.3.0.
 

@@ -14,20 +14,20 @@ Check **Settings → System → About → System type** and choose `windows-x64`
 
 ## 1. 免費下載 · Free download
 
-到 [GitHub Releases](https://github.com/angusleung-armitage/YueKey/releases) 下載 **`YueKey-0.6.9-windows-x64-setup.exe`** 及 `SHA256SUMS`。開啟安裝程式，按步驟完成；之後可從開始功能表開啟 **YueKey**。程式安裝於目前使用者的 `%LOCALAPPDATA%\Programs\YueKey`；安裝內置小狼毫引擎及設定共用鍵盤識別圖示時會要求 Windows 管理員權限。已有相同設定時不會再次要求。
+到 [GitHub Releases](https://github.com/angusleung200/YueKey/releases/tag/v0.7.0) 下載 **`YueKey-0.7.0-windows-x64-setup.exe`** 及 `SHA256SUMS`。開啟安裝程式，按步驟完成；之後可從開始功能表開啟 **YueKey**。程式安裝於目前使用者的 `%LOCALAPPDATA%\Programs\YueKey`；安裝內置小狼毫引擎及設定共用鍵盤識別圖示時會要求 Windows 管理員權限。已有相同設定時不會再次要求。
 
-Download **`YueKey-0.6.9-windows-x64-setup.exe`** and `SHA256SUMS` from [GitHub Releases](https://github.com/angusleung-armitage/YueKey/releases). Run setup, then open **YueKey** from the Start Menu. The app installs per user under `%LOCALAPPDATA%\Programs\YueKey`. Administrator prompts install the shared Weasel engine and keyboard identifier. Existing, matching installations are reused.
+Download **`YueKey-0.7.0-windows-x64-setup.exe`** and `SHA256SUMS` from [GitHub Releases](https://github.com/angusleung200/YueKey/releases/tag/v0.7.0). Run setup, then open **YueKey** from the Start Menu. The app installs per user under `%LOCALAPPDATA%\Programs\YueKey`. Administrator prompts install the shared Weasel engine and keyboard identifier. Existing, matching installations are reused.
 
 在 PowerShell 檢查安裝檔的 SHA-256，與下載頁的 `SHA256SUMS` 比對：<br>
 Compare the installer's SHA-256 with `SHA256SUMS` in PowerShell:
 
 ```powershell
-Get-FileHash .\YueKey-0.6.9-windows-x64-setup.exe -Algorithm SHA256
+Get-FileHash .\YueKey-0.7.0-windows-x64-setup.exe -Algorithm SHA256
 ```
 
-亦提供 **`YueKey-0.6.9-windows-x64.zip`** 免安裝版本。解壓整個資料夾後開啟 `YueKey.exe`，保留所有 DLL、資料及 `yuekey-speech.exe`。ZIP 與安裝版包含相同程式及 CPU 執行環境。
+亦提供 **`YueKey-0.7.0-windows-x64.zip`** 免安裝版本。解壓整個資料夾後開啟 `YueKey.exe`，保留所有 DLL、資料及 `yuekey-speech.exe`。ZIP 與安裝版包含相同程式及 CPU 執行環境。
 
-The optional **`YueKey-0.6.9-windows-x64.zip`** is a portable edition. Extract the entire folder, keep all DLLs, data, and `yuekey-speech.exe` beside `YueKey.exe`, and open the executable. Both editions include the same application and CPU runtime.
+The optional **`YueKey-0.7.0-windows-x64.zip`** is a portable edition. Extract the entire folder, keep all DLLs, data, and `yuekey-speech.exe` beside `YueKey.exe`, and open the executable. Both editions include the same application and CPU runtime.
 
 此版本未有 Windows 程式碼簽署憑證，系統可能顯示發行者未經驗證。請只使用本專案 Release 的檔案及檢查碼。
 
@@ -158,6 +158,6 @@ Windows uses Rust MSVC and the shared Slint interface. Prepare the dictionary on
 
 Follow the [development guide](DEVELOPING.md#windows) to build the target architecture, run Rust tests, and create the EXE and ZIP with native `xtask`. Python, pip, and PyInstaller are unnecessary.
 
-CI 定義了安裝、修復、UI Automation、CPU 模型及移除測試。定義測試不代表這個版本已通過。完整桌面、實機麥克風及應用程式的驗證範圍見[相容性紀錄](compatibility.md)。
+CI 定義了安裝、修復、UI Automation、CPU 模型及移除測試。完整桌面、實機麥克風及應用程式的驗證範圍見[相容性紀錄](compatibility.md)。
 
-CI defines installation, repair, UI Automation, CPU model, and removal checks. A configured check is not a passing result for this revision. See the [compatibility record](compatibility.md) for desktop, microphone, and application coverage.
+CI defines installation, repair, UI Automation, CPU model, and removal checks. See the [compatibility record](compatibility.md) for desktop, microphone, and application coverage.

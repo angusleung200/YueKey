@@ -1,8 +1,8 @@
 # YueKey 圖片紀錄 · Image record
 
-`slint-overview.png` and `slint-typing.png` show the shared Rust/Slint interface. The older GTK and Windows captures documented below are historic and do not show the current UI.
+`slint-overview.png` and `slint-typing.png` were captured from YueKey 0.7.0 at 960 × 700 with the Slint UI test. The older GTK and Windows captures documented below are historic and do not show the current UI.
 
-`slint-overview.png` 及 `slint-typing.png` 顯示共用 Rust/Slint 介面。下方 GTK 及舊 Windows 截圖保留作歷史紀錄，不代表目前介面。
+`slint-overview.png` 及 `slint-typing.png` 由粵鍵 0.7.0 的 Slint 介面測試以 960 × 700 擷取。下方 GTK 及舊 Windows 截圖保留作歷史紀錄，不代表目前介面。
 
 ## Historic README artwork
 
@@ -27,7 +27,7 @@ Create a clear software README quick-reference illustration for YueKey, wide 2.3
 
 `windows-overview.png` is an unedited capture of the installed YueKey application
 on the Windows 11 ARM64 disposable GitHub runner, from commit `477d139` in
-[run 34751815886](https://github.com/angusleung-armitage/YueKey/actions/runs/34751815886).
+[run 34751815886](https://github.com/angusleung200/YueKey/actions/runs/34751815886).
 It shows the actual bilingual interface after bundled engine installation and
 profile deployment. It is not a generated product mockup. The original app artwork
 and UI are MIT-licensed; the title bar is rendered by Windows.
@@ -66,7 +66,7 @@ Edit this final 粵 icon. Keep the exact Traditional Chinese glyph 粵, every st
 
 `windows-overview-v0.6.1.png` is the unedited installed application captured on the
 Windows Server 2025 x64 disposable runner at `69ef2b4` in
-[release run 34753111328](https://github.com/angusleung-armitage/YueKey/actions/runs/34753111328).
+[release run 34753111328](https://github.com/angusleung200/YueKey/actions/runs/34753111328).
 It shows the final Traditional 粵 icon in the sidebar and title bar. The older
 `windows-overview.png` remains an archived 0.6.0 capture.
 
@@ -76,7 +76,7 @@ It shows the final Traditional 粵 icon in the sidebar and title bar. The older
 `windows-overview-v0.6.2.png` and `windows-typing-v0.6.2.png` are unedited
 captures of the installed application on the disposable Windows Server 2025
 x64 runner, commit `6680c60`,
-[run 34755990578](https://github.com/angusleung-armitage/YueKey/actions/runs/34755990578).
+[run 34755990578](https://github.com/angusleung200/YueKey/actions/runs/34755990578).
 The Typing capture shows the shared labels and the horizontal-candidates option.
 
 

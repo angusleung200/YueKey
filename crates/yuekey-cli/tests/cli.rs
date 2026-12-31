@@ -99,7 +99,7 @@ fn required_command_options_and_version() {
     assert_eq!(run(t.path(), &[]).status.code(), Some(2));
     let result = run(t.path(), &["--version"]);
     assert!(result.status.success());
-    assert_eq!(result.stdout, b"0.6.9\n");
+    assert_eq!(result.stdout, include_bytes!("../../../VERSION"));
 }
 #[test]
 fn missing_config_show_is_read_only() {
