@@ -24,7 +24,7 @@ Download the single all-in-one `.deb` and `SHA256SUMS` for free from [GitHub Rel
 The following steps build local `.deb` packages from source. Install [Docker Engine](https://docs.docker.com/engine/install/ubuntu/), confirm that `docker version` can connect to Docker, then run these commands in the project root containing `Dockerfile.dev`:
 
 ```bash
-docker build -f Dockerfile.dev -t quick-hk-dev:26.04 .
+docker build --build-arg BUILD_UID="$(id -u)" --build-arg BUILD_GID="$(id -g)" -f Dockerfile.dev -t quick-hk-dev:26.04 .
 docker run --rm --init --user "$(id -u):$(id -g)" \
 	-v "$PWD:/work" quick-hk-dev:26.04 make test packages
 ```

@@ -109,11 +109,7 @@ fn download_using(
         let mut response = match response {
             Ok(r) => r,
             Err(error) => {
-                if attempt < 3
-                    && (error.is_timeout()
-                        || error.is_connect()
-                            && !format!("{error:?}").to_lowercase().contains("certificate"))
-                {
+                if attempt < 3 && error.is_timeout() {
                     thread::sleep(Duration::from_secs(1 << attempt));
                     continue;
                 }

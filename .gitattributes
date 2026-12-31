@@ -1,0 +1,2 @@
+crates/yuekey-core/tests/fixtures/* text eol=lf
+xtask/tests/*.json* text eol=lf

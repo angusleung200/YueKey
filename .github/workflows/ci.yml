@@ -68,7 +68,7 @@ jobs:
           path: target/release
           key: linux-${{ matrix.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'Dockerfile.dev') }}
       - name: Build Ubuntu environment
-        run: docker build --network host -f Dockerfile.dev -t quick-hk-dev:26.04 .
+        run: docker build --network host --build-arg BUILD_UID="$(id -u)" --build-arg BUILD_GID="$(id -g)" -f Dockerfile.dev -t quick-hk-dev:26.04 .
       - name: Test Rust, Slint, librime, D-Bus and offline Cantonese speech
         run: |
           docker run --rm --init --user "$(id -u):$(id -g)" --network host -v "$PWD:/work" \
@@ -125,25 +125,34 @@ jobs:
         with:
           name: windows-data
           path: build/windows-data
-      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        id: windows-cache
         with:
           path: |
             ~/.cargo/registry
             target
           key: windows-${{ matrix.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
-      - name: Build native YueKey and run Rust tests
+      - name: Build native YueKey
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           rustup target add $env:TARGET
           cargo build --locked --release --target $env:TARGET -p yuekey-windows -p yuekey-speech -p xtask
-          cargo test --locked --release --target $env:TARGET -p yuekey-windows -p yuekey-core -p yuekey-speech -p yuekey-ui
           cargo build --locked --release --target $env:TARGET -p yuekey-windows --examples
           if ($env:ARCH -eq 'arm64') {
             rustup target add x86_64-pc-windows-msvc
             cargo build --locked --release --target x86_64-pc-windows-msvc -p yuekey-windows --example smoke_weasel
             Copy-Item target/x86_64-pc-windows-msvc/release/examples/smoke_weasel.exe "target/$env:TARGET/release/examples/" -Force
           }
+      - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        if: steps.windows-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: ${{ steps.windows-cache.outputs.cache-primary-key }}
+      - name: Test Windows settings, update and removal, focus guards and downloads
+        run: cargo test --locked --release --target $env:TARGET -p yuekey-windows -p yuekey-core -p yuekey-speech -p yuekey-ui
       - name: Build Setup EXE and portable ZIP
         run: '& "target/$env:TARGET/release/xtask.exe" windows'
       - name: Check Weasel, installer, repair, UI Automation, CPU recognition and removal

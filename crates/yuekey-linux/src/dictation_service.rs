@@ -725,13 +725,14 @@ mod tests {
             let mut child = Command::new("dbus-daemon")
                 .args(["--session", "--nofork", "--print-address=1"])
                 .stdout(Stdio::piped())
-                .stderr(Stdio::null())
+                .stderr(Stdio::inherit())
                 .spawn()
                 .unwrap();
             let mut address = String::new();
             BufReader::new(child.stdout.take().unwrap())
                 .read_line(&mut address)
                 .unwrap();
+            assert!(!address.trim().is_empty(), "dbus-daemon failed to start");
             Self(child, address.trim().into())
         }
         fn connect(&self) -> Connection {

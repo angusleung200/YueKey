@@ -15,3 +15,10 @@ WORKDIR /work
 RUN curl -fsSL https://sh.rustup.rs -o /tmp/rustup-init && \
     CARGO_HOME=/opt/cargo sh /tmp/rustup-init -y --profile minimal --default-toolchain none --no-modify-path && \
     CARGO_HOME=/opt/cargo rustup show active-toolchain && chmod -R a+rX /opt/rustup /opt/cargo
+
+ARG BUILD_UID=1000
+ARG BUILD_GID=1000
+RUN if ! getent group "$BUILD_GID" >/dev/null; then groupadd -g "$BUILD_GID" yuekey-build; fi && \
+    if ! getent passwd "$BUILD_UID" >/dev/null; then \
+      useradd -m -u "$BUILD_UID" -g "$BUILD_GID" yuekey-build; \
+    fi

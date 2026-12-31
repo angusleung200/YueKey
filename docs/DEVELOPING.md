@@ -11,7 +11,7 @@ Run these commands from the repository root. `rust-toolchain.toml` pins Rust 1.1
 Install Docker, then build for the host architecture. The container supplies native Rime, Fcitx5, fonts, Slint window-system dependencies, and Rust. The first build needs network access.
 
 ```bash
-docker build -f Dockerfile.dev -t quick-hk-dev:26.04 .
+docker build --build-arg BUILD_UID="$(id -u)" --build-arg BUILD_GID="$(id -g)" -f Dockerfile.dev -t quick-hk-dev:26.04 .
 docker run --rm --init --user "$(id -u):$(id -g)" \
 	-v "$PWD:/work" quick-hk-dev:26.04 make test packages
 ```
