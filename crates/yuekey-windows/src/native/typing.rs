@@ -93,6 +93,33 @@ fn server_pid(pipe: HANDLE, root: &Path) -> Result<u32> {
     Ok(pid)
 }
 
+fn read_reply(pipe: &mut std::fs::File, buffer: &mut [u8], deadline: Instant) -> Result<usize> {
+    loop {
+        let mut available = 0;
+        if unsafe {
+            PeekNamedPipe(
+                pipe.as_raw_handle(),
+                std::ptr::null_mut(),
+                0,
+                std::ptr::null_mut(),
+                &mut available,
+                std::ptr::null_mut(),
+            )
+        } == 0
+        {
+            return Ok(0);
+        }
+        if available > 0 {
+            return Ok(pipe.read(buffer)?);
+        }
+        ensure!(
+            Instant::now() < deadline,
+            "小狼毫服務沒有回應，請重新登入後再試。 · WeaselServer timed out."
+        );
+        std::thread::sleep(Duration::from_millis(25));
+    }
+}
+
 pub(super) fn probe(root: &Path) -> Result<ServerState> {
     let mut name = [0u16; 257];
     let mut len = name.len() as u32;
@@ -140,30 +167,10 @@ pub(super) fn probe(root: &Path) -> Result<ServerState> {
     }
     let mut response = vec![0u8; 65536];
     let deadline = Instant::now() + Duration::from_secs(3);
-    let count = loop {
-        let mut available = 0;
-        if unsafe {
-            PeekNamedPipe(
-                handle,
-                std::ptr::null_mut(),
-                0,
-                std::ptr::null_mut(),
-                &mut available,
-                std::ptr::null_mut(),
-            )
-        } == 0
-        {
-            return Ok(ServerState::Starting);
-        }
-        if available > 0 {
-            break pipe.read(&mut response)?;
-        }
-        ensure!(
-            Instant::now() < deadline,
-            "小狼毫服務沒有回應，請重新登入後再試。 · WeaselServer timed out."
-        );
-        std::thread::sleep(Duration::from_millis(25));
-    };
+    let count = read_reply(&mut pipe, &mut response, deadline)?;
+    if count == 0 {
+        return Ok(ServerState::Starting);
+    }
     ensure!(
         count >= 4 && count.is_multiple_of(2),
         "Invalid Weasel response"
@@ -180,6 +187,11 @@ pub(super) fn probe(root: &Path) -> Result<ServerState> {
         pipe.write(&end)? == end.len(),
         "Could not end the Weasel check session"
     );
+    // Weasel flushes each reply before accepting the next command. Consume the
+    // end-session acknowledgement before closing, within the same time budget.
+    if read_reply(&mut pipe, &mut request, deadline)? < 4 {
+        return Ok(ServerState::Starting);
+    }
     let units = response[4..count]
         .as_chunks::<2>()
         .0
@@ -189,14 +201,12 @@ pub(super) fn probe(root: &Path) -> Result<ServerState> {
         .take_while(|u| *u != 0)
         .collect::<Vec<_>>();
     let message = String::from_utf16(&units)?;
-    Ok(
-        if message
-            .lines()
-            .any(|line| line == "status.schema_id=quick_hk")
-        {
-            ServerState::Ready(pid)
-        } else {
-            ServerState::OtherSchema
-        },
-    )
+    let schema = message
+        .lines()
+        .find_map(|line| line.strip_prefix("status.schema_id="));
+    Ok(match schema {
+        Some("quick_hk") => ServerState::Ready(pid),
+        None | Some("") => ServerState::Starting,
+        Some(_) => ServerState::OtherSchema,
+    })
 }

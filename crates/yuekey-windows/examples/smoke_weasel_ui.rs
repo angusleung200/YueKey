@@ -78,14 +78,27 @@ mod implementation {
                     SetNamedPipeHandleState(handle, &mode, std::ptr::null(), std::ptr::null()) != 0,
                     "Cannot select Weasel pipe message mode"
                 );
-                let(session,response)=client.send(2,0,&format!("action=session\nsession.client_app=yuekey-ci.exe\nsession.client_type={kind}\n.\n"))?;
-                client.session = session;
+                let start = format!(
+                    "action=session\nsession.client_app=yuekey-ci.exe\nsession.client_type={kind}\n.\n"
+                );
+                let response = loop {
+                    let (session, response) = client.send(2, 0, &start)?;
+                    client.session = session;
+                    // A zero ID with no body means maintenance is still in progress.
+                    // Never replay keystrokes or accept a session with a wrong schema.
+                    if session != 0 || !response.is_empty() || Instant::now() >= until {
+                        break response;
+                    }
+                    println!("Weasel PID {expected_pid} has not opened the {kind} session yet");
+                    std::thread::sleep(Duration::from_millis(200));
+                };
                 ensure!(
-                    session != 0
+                    client.session != 0
                         && response
                             .get("status.schema_id")
                             .is_some_and(|s| s == "quick_hk"),
-                    "YueKey schema is not selected: {response:?}"
+                    "Weasel PID {expected_pid}, {kind} session {} did not load quick_hk: {response:?}",
+                    client.session
                 );
                 ensure!(
                     response

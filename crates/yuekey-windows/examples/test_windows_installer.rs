@@ -442,11 +442,6 @@ mod implementation {
             ],
             180,
         )?;
-        run(
-            &examples.join("smoke_weasel_ui.exe"),
-            vec![output.clone().into_os_string()],
-            600,
-        )?;
         let report = output.join("installed-runtime.json");
         let mut args = vec!["--self-test".into(), report.clone().into_os_string()];
         if let Some(models) = models {
@@ -467,6 +462,12 @@ mod implementation {
             result["architecture"] == arch,
             "Installed runtime architecture mismatch"
         );
+        // Exercise the installed app before varying the deployed candidate settings.
+        run(
+            &examples.join("smoke_weasel_ui.exe"),
+            vec![output.clone().into_os_string()],
+            600,
+        )?;
         {
             let _mutex = native::Instance::acquire()?;
             let mut args = quiet();
