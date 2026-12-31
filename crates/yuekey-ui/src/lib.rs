@@ -124,6 +124,8 @@ fn status(ui: &SettingsWindow, mut state: Status, ids: &mut Vec<String>) {
 
 fn window(settings: &Settings) -> Result<SettingsWindow> {
     let ui = SettingsWindow::new()?;
+    #[cfg(target_os = "linux")]
+    slint::set_xdg_app_id("org.quick_hk.Settings")?;
     ui.set_version(VERSION.into());
     ui.set_windows(cfg!(windows));
     ui.set_prefs(preferences(settings));
@@ -256,6 +258,41 @@ pub fn run(
 pub fn self_test(dir: &Path) -> Result<Vec<String>> {
     let ui = window(&Settings::default())?;
     let mut ids = vec!["default".to_owned()];
+    status(
+        &ui,
+        Status {
+            microphones: vec![("device".into(), "USB".into())],
+            ..Status::default()
+        },
+        &mut ids,
+    );
+    let mut prefs = ui.get_prefs();
+    prefs.microphone = 1;
+    ui.set_prefs(prefs);
+    status(&ui, Status::default(), &mut ids);
+    ensure!(
+        read(ui.get_prefs(), &ids)?.dictation_microphone == "device"
+            && ui
+                .get_microphones()
+                .row_data(1)
+                .is_some_and(|label| label.contains("Unavailable")),
+        "Unplugged microphone selection was lost"
+    );
+    status(
+        &ui,
+        Status {
+            microphones: vec![("device".into(), "USB".into())],
+            ..Status::default()
+        },
+        &mut ids,
+    );
+    ensure!(
+        ui.get_microphones()
+            .row_data(1)
+            .is_some_and(|label| label == "USB"),
+        "Reconnected microphone remained unavailable"
+    );
+    ui.set_prefs(preferences(&Settings::default()));
     status(
         &ui,
         Status {

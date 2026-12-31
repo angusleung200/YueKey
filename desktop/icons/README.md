@@ -8,14 +8,14 @@ speech-key tile. Keep the character in its Traditional form.
 - Master artwork: [yuekey-icon.png](../../docs/images/yuekey-icon.png).
 - Windows executable/installer: `yuekey.ico` (16–256 px).
 - Window icon: `yuekey.png` (256 px).
-- Windows sidebar and GTK settings: `yuekey-64.png`.
+- Slint window icon: `yuekey-64.png`.
 - Linux desktop icons: `hicolor/` (16–512 px).
 
 The master was generated with the built-in image generation tool. The exports
-only resize and encode that artwork. To regenerate them with Pillow installed:
+only resize and encode that artwork. Regenerate the exports with Cargo.
 
 ```bash
-python3 tools/export_icon.py
+cargo xtask export-icon
 ```
 
 See the [artwork notes and prompts](../../docs/images/README.md#app-icon).
@@ -24,12 +24,12 @@ Windows input-mode icons are separate from the app logo: `yuekey-hk.ico`
 shows **港** for Chinese, and `yuekey-en.ico` shows **A** for English in
 Weasel's language bar and tray. They contain rendered Noto Sans CJK HK Bold
 glyphs (SIL Open Font License); no font file is bundled. Regenerate with
-`python3 tools/build_status_icons.py` on a system with Noto CJK and Pillow.
+`cargo xtask status-icons` on a system with Noto CJK installed.
 
 Windows 語言列及系統匣以「港」表示中文、以「A」表示英文；應用程式圖示仍為「粵」。
 
 The separate Windows keyboard identifier uses **中**, from `yuekey-keyboard.ico`.
-`tools/build_keyboard_resource.py` embeds this monochrome glyph in a data-only
+`cargo xtask windows-data` embeds this monochrome glyph in a data-only
 `YueKeyKeyboard.dll`; the shared icon installer updates the registered Weasel
 profile's icon resource. It does not change the 港/A mode icons or the 粵 app logo.
 

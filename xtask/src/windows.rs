@@ -62,6 +62,8 @@ pub fn build(bin: &Path) -> Result<()> {
     }
     licenses(&bundle.join("LICENSES/runtime"))?;
     copy("build/windows-data", bundle.join("windows-data"))?;
+    fs::remove_file(bundle.join("windows-data/YueKey.res"))
+        .context("Regenerate windows-data to include the executable icon resource")?;
     copy("desktop/icons", bundle.join("app-icons"))?;
     for name in [INSTALLER_NAME, ICON_INSTALLER] {
         copy(prereq.join(name), bundle.join("prerequisites").join(name))?;

@@ -247,6 +247,14 @@ pub fn windows_data() -> Result<()> {
     }
     let tmp = Path::new("build/keyboard-resource");
     fs::create_dir_all(tmp)?;
+    fs::write(tmp.join("app.rc"), "1 ICON \"desktop/icons/yuekey.ico\"\n")?;
+    run(Command::new("i686-w64-mingw32-windres").args([
+        "--preprocessor=/usr/bin/cpp",
+        "-O",
+        "res",
+        "build/keyboard-resource/app.rc",
+        "build/windows-data/YueKey.res",
+    ]))?;
     fs::write(
         tmp.join("keyboard.rc"),
         "1 ICON \"desktop/icons/yuekey-keyboard.ico\"\n",

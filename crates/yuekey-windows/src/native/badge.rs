@@ -55,7 +55,7 @@ impl Badge {
                 level: 0.0,
                 scale: 1.0,
             });
-            SetWindowLongPtrW(hwnd, GWLP_USERDATA, (&mut *draw as *mut DrawState) as isize);
+            SetWindowLongPtrW(hwnd, GWLP_USERDATA, (&mut *draw as *mut DrawState) as _);
             SetLayeredWindowAttributes(hwnd, 0x030201, 255, LWA_COLORKEY);
             Ok(Self {
                 hwnd: hwnd as usize,
