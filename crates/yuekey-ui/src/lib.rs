@@ -148,6 +148,9 @@ pub fn run(
 ) -> Result<()> {
     let ui = window(&settings)?;
     ui.set_busy(true);
+    if cfg!(windows) {
+        ui.set_message("正在檢查速成輸入… · Checking typing…".into());
+    }
     let ids = Rc::new(RefCell::new(vec![settings.dictation_microphone]));
     let (tx, rx) = mpsc::channel::<(Action, Settings)>();
     let (events, receive) = mpsc::channel();
@@ -298,6 +301,11 @@ pub fn self_test(dir: &Path) -> Result<Vec<String>> {
         Status {
             typing_ready: true,
             speech_ready: true,
+            hint: if cfg!(windows) {
+                "小狼毫已啟用，港式速成已載入。 · Weasel is enabled and Quick is loaded.".into()
+            } else {
+                String::new()
+            },
             ..Status::default()
         },
         &mut ids,
@@ -322,6 +330,15 @@ pub fn self_test(dir: &Path) -> Result<Vec<String>> {
             let page = (i / 2) % 4;
             let (width, height) = if i < 8 { (960, 700) } else { (860, 620) };
             if i.is_multiple_of(2) {
+                if cfg!(windows) && i == 8 {
+                    w.set_typing_ready(false);
+                    w.set_hint(
+                        "小狼毫未在目前帳戶啟用。 · Weasel is disabled for this user.".into(),
+                    );
+                    w.set_message(
+                        "速成未就緒，請按「檢查並修復」。 · Typing needs attention.".into(),
+                    );
+                }
                 w.window()
                     .set_size(slint::LogicalSize::new(width as f32, height as f32));
                 w.invoke_navigate(page as i32);

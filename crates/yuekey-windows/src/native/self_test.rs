@@ -331,6 +331,11 @@ pub fn test_controls() -> Result<(TestWindow, HWND, HWND)> {
                 ClientToScreen(normal, &mut point) != 0,
                 "Could not locate own test field"
             );
+            // Allow the hosted desktop to finish bringing the new window to the top.
+            let until = Instant::now() + Duration::from_secs(3);
+            while WindowFromPoint(point) != normal && Instant::now() < until {
+                settle(Duration::from_millis(50));
+            }
             ensure!(
                 WindowFromPoint(point) == normal,
                 "Own test field is covered; refusing to click"
@@ -352,6 +357,11 @@ pub fn test_controls() -> Result<(TestWindow, HWND, HWND)> {
                     },
                 },
             });
+            let mut cursor = POINT::default();
+            ensure!(
+                GetCursorPos(&mut cursor) != 0 && WindowFromPoint(cursor) == normal,
+                "Pointer is outside the test field; refusing to click"
+            );
             ensure!(
                 SendInput(2, clicks.as_ptr(), std::mem::size_of::<INPUT>() as i32) == 2,
                 "Own test click was rejected"

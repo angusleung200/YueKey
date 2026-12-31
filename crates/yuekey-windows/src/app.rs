@@ -131,7 +131,16 @@ impl Application {
         }
         self.initialized = true;
         if self.folder.join(setup::MARKER).is_file() {
-            let _ = self.refresh_typing(weasel::Mode::Repair);
+            match self.refresh_typing(weasel::Mode::Repair) {
+                Ok(health) if !health.repairs.is_empty() => {
+                    self.message = "已自動修復速成 · Typing repaired automatically.".into();
+                }
+                Err(_) => {
+                    self.message =
+                        "速成未就緒，請按「檢查並修復」。 · Typing needs attention.".into();
+                }
+                _ => {}
+            }
         }
         match WindowsInput::new().and_then(|input| {
             self.input = Some(input);

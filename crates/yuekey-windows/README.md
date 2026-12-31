@@ -39,7 +39,7 @@ After packaging, an opt-in smoke test uses temporary profiles and owned Edit/pas
 YueKey.exe --self-test runtime.json --models C:\test-models
 ```
 
-The remaining examples replace the four Python integration tools. Installer, UI and keyboard-registration checks refuse to run unless `GITHUB_ACTIONS=true`. The installer test additionally refuses any existing YueKey, Weasel, Rime folder or startup shortcuts before changing anything. Run them only on a fresh disposable Windows CI VM.
+Installer, UI and keyboard-registration checks refuse to run unless `GITHUB_ACTIONS=true`. The installer test additionally requires a disposable GitHub-hosted runner and refuses any existing YueKey, Weasel, Rime folder or startup shortcuts before changing anything. Before any reinstall, it uses Win + Space to select Weasel and checks that typing `hi1` produces 我 in its own focused Edit field. It then disables the test user's profile and removes a compiled schema, verifies detection and recovery, and repeats the input test. These keystrokes run only in the test harness.
 
 ```powershell
 # Rime sessions in a temporary directory; no IME install or real input injection.

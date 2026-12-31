@@ -40,10 +40,6 @@ mod implementation {
             },
             core::GUID,
         };
-        ensure!(
-            std::env::var("RUNNER_ENVIRONMENT").as_deref() == Ok("github-hosted"),
-            "Requires a disposable hosted runner"
-        );
         let clsid = GUID::try_from(weasel::TIP_CLSID.trim_matches(['{', '}']))?;
         let guid = GUID::try_from(weasel::TIP_PROFILE.trim_matches(['{', '}']))?;
         struct Com;
@@ -68,6 +64,7 @@ mod implementation {
         Ok(())
     }
     fn verify_first_input(app: &Path, examples: &Path, output: &Path, stage: &str) -> Result<()> {
+        dismiss_runner_prompt()?;
         let report = output.join(format!("{stage}-health.json"));
         let checked = run(
             &app.join("YueKey.exe"),
@@ -129,8 +126,42 @@ mod implementation {
         }
         Ok(None)
     }
+    fn dismiss_runner_prompt() -> Result<()> {
+        if cfg!(target_arch = "aarch64") {
+            unsafe {
+                use windows_sys::Win32::UI::WindowsAndMessaging::*;
+                let title = native::wide("Microsoft account");
+                let prompt = FindWindowW(std::ptr::null(), title.as_ptr());
+                if !prompt.is_null() {
+                    println!(
+                        "Dismissing the Windows ARM64 runner first-login prompt before input tests"
+                    );
+                    ensure!(
+                        PostMessageW(prompt, WM_CLOSE, 0, 0) != 0,
+                        "Cannot dismiss known runner first-login prompt"
+                    );
+                    let until = Instant::now() + Duration::from_secs(10);
+                    while !FindWindowW(std::ptr::null(), title.as_ptr()).is_null()
+                        && Instant::now() < until
+                    {
+                        std::thread::sleep(Duration::from_millis(100));
+                    }
+                    ensure!(
+                        FindWindowW(std::ptr::null(), title.as_ptr()).is_null(),
+                        "Runner first-login prompt remained open"
+                    );
+                }
+            }
+        }
+        Ok(())
+    }
     pub fn main() -> Result<()> {
         super::common::guard()?;
+        ensure!(
+            std::env::var("RUNNER_ENVIRONMENT").as_deref() == Ok("github-hosted"),
+            "Requires a disposable hosted runner"
+        );
+
         let mut args = std::env::args_os().skip(1);
         let installer = PathBuf::from(
             args.next()
@@ -369,29 +400,7 @@ mod implementation {
                 );
             }
         }
-        if cfg!(target_arch = "aarch64") {
-            unsafe {
-                use windows_sys::Win32::UI::WindowsAndMessaging::*;
-                let title = native::wide("Microsoft account");
-                let prompt = FindWindowW(std::ptr::null(), title.as_ptr());
-                if !prompt.is_null() {
-                    ensure!(
-                        PostMessageW(prompt, WM_CLOSE, 0, 0) != 0,
-                        "Cannot dismiss known runner first-login prompt"
-                    );
-                    let until = Instant::now() + Duration::from_secs(10);
-                    while !FindWindowW(std::ptr::null(), title.as_ptr()).is_null()
-                        && Instant::now() < until
-                    {
-                        std::thread::sleep(Duration::from_millis(100));
-                    }
-                    ensure!(
-                        FindWindowW(std::ptr::null(), title.as_ptr()).is_null(),
-                        "Runner first-login prompt remained open"
-                    );
-                }
-            }
-        }
+        dismiss_runner_prompt()?;
         let engine = weasel::detect(&WindowsSystem)?.context("Weasel disappeared")?;
         let smoke = examples.join("smoke_weasel.exe");
         let expected = machine(&smoke)?;
