@@ -9,9 +9,7 @@ mod implementation {
     use anyhow::{Result, ensure};
     use std::{
         collections::BTreeMap,
-        os::windows::process::CommandExt,
         path::Path,
-        process::{Child, Command, Stdio},
         time::{Duration, Instant},
     };
     use windows_sys::Win32::{
@@ -22,8 +20,7 @@ mod implementation {
     };
     use yuekey_windows::{
         native::{self, WindowsSystem, wide},
-        setup,
-        weasel::{self, Installation},
+        setup, weasel,
     };
     type Response = BTreeMap<String, String>;
     pub struct Client {
@@ -253,13 +250,6 @@ mod implementation {
         }
         anyhow::bail!("Weasel process {pid} did not show a stable candidate window")
     }
-    struct Server(Child);
-    impl Drop for Server {
-        fn drop(&mut self) {
-            let _ = self.0.kill();
-            let _ = self.0.wait();
-        }
-    }
     pub fn first_input(pid: u32) -> Result<()> {
         super::common::guard()?;
         super::first_input::exercise()?;
@@ -280,7 +270,7 @@ mod implementation {
         Ok(())
     }
 
-    pub fn exercise(engine: &Installation, directory: &Path, output: &Path) -> Result<()> {
+    pub fn exercise(directory: &Path, output: &Path) -> Result<()> {
         super::common::guard()?;
         std::fs::create_dir_all(output)?;
         let original = yuekey_core::Settings::load(&yuekey_core::settings_path())?;
@@ -311,17 +301,12 @@ mod implementation {
                     ..original.clone()
                 };
                 setup::apply_settings(directory, &settings)?;
-                weasel::deploy(&WindowsSystem, engine, directory, true)?;
-                let server = Server(
-                    Command::new(engine.root.join("WeaselServer.exe"))
-                        .current_dir(&engine.root)
-                        .stdin(Stdio::null())
-                        .stdout(Stdio::null())
-                        .stderr(Stdio::null())
-                        .creation_flags(0x08000000)
-                        .spawn()?,
-                );
-                let client = Client::new("tsf", server.0.id())?;
+                // Apply changes like the app. Replacing the user's live server races
+                // with Windows text services reconnecting after keyboard selection.
+                let pid = weasel::check_typing(&WindowsSystem, directory, weasel::Mode::Deploy)?
+                    .server_pid;
+                println!("Testing live Weasel PID {pid}, horizontal={horizontal}");
+                let client = Client::new("tsf", pid)?;
                 client.letter('h')?;
                 let typed = client.letter('i')?;
                 ensure!(
@@ -369,30 +354,30 @@ mod implementation {
                 );
                 client.key(0xff1b)?;
                 drop(client);
-                let client = Client::new("ime", server.0.id())?;
+                let client = Client::new("ime", pid)?;
                 client.letter('h')?;
                 client.letter('i')?;
-                let (hwnd, width, height) = candidate_window(server.0.id())?;
+                let (hwnd, width, height) = candidate_window(pid)?;
                 ensure!(
                     (width > height) == horizontal,
                     "Candidate orientation mismatch: horizontal={horizontal}, {width}x{height}"
                 );
-                // The test retains both the client session and the owning Weasel process.
+                // Keep the session open and check ownership again at capture time.
                 unsafe {
                     native::visual::capture_window(
                         hwnd,
                         &output.join(format!("candidates-{}.bmp", results.len())),
-                        Some(server.0.id()),
+                        Some(pid),
                     )?;
                 }
                 client.key(0xff1b)?;
                 drop(client);
-                results.push(serde_json::json!({"horizontal":horizontal,"width":width,"height":height,"preedit":predicted.get("ctx.preedit")}));
+                results.push(serde_json::json!({"server_pid":pid,"horizontal":horizontal,"width":width,"height":height,"preedit":predicted.get("ctx.preedit")}));
             }
             Ok(serde_json::json!(results))
         })();
         let restored = setup::apply_settings(directory, &original)
-            .and_then(|()| weasel::deploy(&WindowsSystem, engine, directory, true));
+            .and_then(|()| weasel::check_typing(&WindowsSystem, directory, weasel::Mode::Deploy));
         let result = result?;
         restored?;
         std::fs::write(
@@ -420,9 +405,7 @@ fn main() -> anyhow::Result<()> {
                 .nth(1)
                 .context("Usage: smoke_weasel_ui OUTPUT")?,
         );
-        let engine = yuekey_windows::weasel::detect(&yuekey_windows::native::WindowsSystem)?
-            .context("Weasel is not installed")?;
-        implementation::exercise(&engine, &yuekey_windows::native::rime_directory()?, &output)?;
+        implementation::exercise(&yuekey_windows::native::rime_directory()?, &output)?;
         println!(
             "PASS installed Weasel candidates, list-only continuations, confirmation and cancellation"
         );
