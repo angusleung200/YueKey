@@ -10,6 +10,22 @@ Portable checks:
 cargo test -p yuekey-windows
 ```
 
+On Windows, run the installed executable as the desktop user. The following
+PowerShell command checks the current profile without installing, registering or
+redeploying anything. It opens a temporary Weasel session without entering text.
+
+```powershell
+$app = "$env:LOCALAPPDATA\Programs\YueKey\YueKey.exe"
+Start-Process -FilePath $app -ArgumentList '--check-typing' -Wait
+Get-Content "$env:LOCALAPPDATA\YueKey\typing-health.json" -Encoding UTF8
+```
+
+Use `--repair-typing` for the same bounded recovery as automatic startup on a
+managed profile. Both accept `--setup-report PATH`. The installer still calls
+`--setup-typing` and writes `setup-report.json`. A successful check records the
+enabled profile, server PID, loaded schema and any repairs. Exit code 1 means
+typing could not be verified.
+
 Native Windows build and tests, in an MSVC developer shell:
 
 ```powershell

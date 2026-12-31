@@ -121,6 +121,23 @@ Windows 語音是獨立伴隨程式，可配合不同輸入法使用。它只接
 
 Windows dictation is a separate companion that can work alongside different input methods. It accepts normal Edit/Document fields identified by Windows UI Automation. Password fields, unidentifiable controls and elevated applications are unsupported. Transcripts use Windows Unicode input; YueKey does not use the clipboard or save recordings/transcripts.
 
+## 首次安裝檢查與修復 · First-run checks and repair
+
+以下功能適用於含「檢查並修復」按鈕的 Windows 測試版。已發佈的 v0.7.0 仍使用「設定速成」。
+
+These steps apply to Windows builds with **Check and repair**. The published v0.7.0 uses **Set up typing**.
+
+安裝完成前，粵鍵會向 Windows 確認目前帳戶已啟用小狼毫、檢查速成字典，並向本次登入的小狼毫服務確認已載入 `quick_hk`。開啟粵鍵時，已設定的使用者會再檢查一次。粵鍵會嘗試重新啟用輸入法、重建缺少的編譯檔或啟動尚未運行的服務，不會更改預設鍵盤或重設學習資料。
+
+Setup verifies the current user's Windows text service, the compiled Quick dictionary and the live Weasel schema. On launch, YueKey checks existing managed profiles again. It can re-enable Weasel, rebuild missing compiled files or start the server without changing your default keyboard or resetting learning.
+
+1. 在「總覽」查看結果。若顯示「需要修復」，按「檢查並修復」。如果提示有自行修改的檔案，請先保留該檔案，粵鍵不會覆蓋它。<br>
+   On **Overview**, choose **Check and repair** if you see **Needs attention**. YueKey preserves locally edited files.
+2. 按 **Win + Space** 選小狼毫，在試打欄輸入 `hi1`。若仍然只出英文字母，確認是「港」模式，或按一下左 Shift 切換。<br>
+   Select Weasel with **Win + Space**, then try `hi1` in the practice field. If you see Latin letters, check for 港 mode or tap Left Shift to switch.
+3. 如仍找不到小狼毫，請在 Windows「設定 → 時間與語言 → 語言與地區 → 語言選項」檢查繁體中文鍵盤。安裝報告位於 `%LOCALAPPDATA%\YueKey\setup-report.json`，分享前請遮蓋個人路徑。<br>
+   If Weasel is missing, check the Traditional Chinese keyboard under **Settings → Time & language → Language & region → Language options**. Review the setup report above and redact personal paths before sharing it.
+
 ## 排解問題及移除 · Troubleshooting and removal
 
 - **安裝未完成：** 若取消管理員提示，可重開 setup 或在總覽按「設定速成」重試。原有小狼毫低於 0.17.4 或檔案不完整時，先使用[官方安裝程式](https://github.com/rime/weasel/releases/tag/0.17.4)更新／修復，再重試粵鍵。

@@ -131,11 +131,7 @@ impl Application {
         }
         self.initialized = true;
         if self.folder.join(setup::MARKER).is_file() {
-            self.typing = Some(
-                weasel::check_typing(&WindowsSystem, &self.folder, weasel::Mode::Repair)
-                    .map(|_| ())
-                    .map_err(|e| format!("{e:#}")),
-            );
+            let _ = self.refresh_typing(weasel::Mode::Repair);
         }
         match WindowsInput::new().and_then(|input| {
             self.input = Some(input);
@@ -152,6 +148,11 @@ impl Application {
             Err(e) => self.message = format!("Keyboard/accessibility initialization failed: {e}"),
         }
         self.refresh_microphones();
+    }
+    fn refresh_typing(&mut self, mode: weasel::Mode) -> Result<weasel::TypingHealth> {
+        let result = weasel::check_typing(&WindowsSystem, &self.folder, mode);
+        self.typing = Some(result.as_ref().map(|_| ()).map_err(|e| format!("{e:#}")));
+        result
     }
     fn refresh_microphones(&mut self) {
         self.microphones = yuekey_speech::microphones()
@@ -349,6 +350,19 @@ impl Backend for Application {
         self.cancel();
         let text = match action {
             Action::Setup => {
+                if self.folder.join(setup::MARKER).is_file()
+                    && setup::verify_managed(&self.folder).is_ok()
+                    && weasel::detect(&WindowsSystem)?.is_some()
+                {
+                    let health = self.refresh_typing(weasel::Mode::Repair)?;
+                    self.message = if health.repairs.is_empty() {
+                        "檢查通過，毋須修復。 · Typing checks passed."
+                    } else {
+                        "已修復，按 Win + Space 選小狼毫。 · Typing repaired."
+                    }
+                    .into();
+                    return Ok(self.message.clone());
+                }
                 let result = weasel::configure_typing(
                     &WindowsSystem,
                     &native::resources()?,
@@ -362,18 +376,9 @@ impl Backend for Application {
                 "速成已就緒 · Typing is ready. Win + Space → 小狼毫 · 港式速成".into()
             }
             Action::Apply => {
-                if weasel::detect(&WindowsSystem)?.is_some() {
-                    if self.folder.join(setup::MARKER).is_file() {
-                        setup::apply_settings(&self.folder, &settings)?;
-                        let result = weasel::check_typing(
-                            &WindowsSystem,
-                            &self.folder,
-                            weasel::Mode::Deploy,
-                        );
-                        self.typing =
-                            Some(result.as_ref().map(|_| ()).map_err(|e| format!("{e:#}")));
-                        result?;
-                    }
+                if self.folder.join(setup::MARKER).is_file() {
+                    setup::apply_settings(&self.folder, &settings)?;
+                    self.refresh_typing(weasel::Mode::Deploy)?;
                 }
                 settings.save(&settings_path())?;
                 "設定已儲存並套用 · Your changes are saved.".into()

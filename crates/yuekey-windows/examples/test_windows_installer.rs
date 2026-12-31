@@ -32,6 +32,41 @@ mod implementation {
             &std::fs::read(path).with_context(|| format!("Missing {}", path.display()))?,
         )?)
     }
+    fn simulate_disabled_profile() -> Result<()> {
+        use windows::{
+            Win32::{
+                System::Com::*,
+                UI::TextServices::{CLSID_TF_InputProcessorProfiles, ITfInputProcessorProfiles},
+            },
+            core::GUID,
+        };
+        ensure!(
+            std::env::var("RUNNER_ENVIRONMENT").as_deref() == Ok("github-hosted"),
+            "Requires a disposable hosted runner"
+        );
+        let clsid = GUID::try_from(weasel::TIP_CLSID.trim_matches(['{', '}']))?;
+        let guid = GUID::try_from(weasel::TIP_PROFILE.trim_matches(['{', '}']))?;
+        struct Com;
+        impl Drop for Com {
+            fn drop(&mut self) {
+                unsafe { CoUninitialize() }
+            }
+        }
+        unsafe {
+            CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
+            let _com = Com;
+            let profiles: ITfInputProcessorProfiles =
+                CoCreateInstance(&CLSID_TF_InputProcessorProfiles, None, CLSCTX_INPROC_SERVER)?;
+            profiles.EnableLanguageProfile(&clsid, 0x0404, &guid, false)?;
+            ensure!(
+                !profiles
+                    .IsEnabledLanguageProfile(&clsid, 0x0404, &guid)?
+                    .as_bool(),
+                "Test did not disable Weasel"
+            );
+        }
+        Ok(())
+    }
     fn verify_first_input(app: &Path, examples: &Path, output: &Path, stage: &str) -> Result<()> {
         let report = output.join(format!("{stage}-health.json"));
         let checked = run(
@@ -216,6 +251,21 @@ mod implementation {
             );
             if step == "first" {
                 verify_first_input(&app, &examples, &output, "clean-install")?;
+                simulate_disabled_profile()?;
+                let disabled = output.join("disabled.json");
+                let status = super::common::status(
+                    &app.join("YueKey.exe"),
+                    &[
+                        "--check-typing".into(),
+                        "--setup-report".into(),
+                        disabled.clone().into_os_string(),
+                    ],
+                    Duration::from_secs(60),
+                )?;
+                ensure!(
+                    status.code() == Some(1) && read_json(&disabled)?["ok"] == false,
+                    "Disabled profile was incorrectly reported as ready"
+                );
                 std::fs::remove_file(rime.join("build/quick_hk.schema.yaml"))?;
                 let repair = output.join("auto-repair.json");
                 let repaired = run(
@@ -234,6 +284,12 @@ mod implementation {
                             .as_array()
                             .is_some_and(|a| a.iter().any(|v| v == "deploy")),
                     "Automatic deployment repair failed: {health}"
+                );
+                ensure!(
+                    health["health"]["repairs"]
+                        .as_array()
+                        .is_some_and(|a| a.iter().any(|v| v == "enable_profile")),
+                    "Disabled profile was not repaired: {health}"
                 );
                 repaired?;
                 verify_first_input(&app, &examples, &output, "recovered")?;

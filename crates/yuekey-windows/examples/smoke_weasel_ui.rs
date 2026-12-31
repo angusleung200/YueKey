@@ -1,6 +1,9 @@
-//! Pinned Weasel named-pipe test sessions do not inject typing into applications.
+//! Check the live Weasel session and, on disposable hosted runners only, Windows keyboard selection.
 #[cfg(windows)]
 mod common;
+#[cfg(windows)]
+#[path = "common/first_input.rs"]
+mod first_input;
 #[cfg(windows)]
 mod implementation {
     use anyhow::{Context, Result, ensure};
@@ -253,6 +256,7 @@ mod implementation {
     }
     pub fn first_input(pid: u32) -> Result<()> {
         super::common::guard()?;
+        super::first_input::exercise()?;
         let client = Client::new("tsf", pid)?;
         client.letter('h')?;
         let typed = client.letter('i')?;
@@ -367,11 +371,14 @@ mod implementation {
                     (width > height) == horizontal,
                     "Candidate orientation mismatch: horizontal={horizontal}, {width}x{height}"
                 );
-                native::visual::capture_window(
-                    hwnd,
-                    &output.join(format!("candidates-{}.bmp", results.len())),
-                    Some(server.0.id()),
-                )?;
+                // The test retains both the client session and the owning Weasel process.
+                unsafe {
+                    native::visual::capture_window(
+                        hwnd,
+                        &output.join(format!("candidates-{}.bmp", results.len())),
+                        Some(server.0.id()),
+                    )?;
+                }
                 client.key(0xff1b)?;
                 drop(client);
                 results.push(serde_json::json!({"horizontal":horizontal,"width":width,"height":height,"preedit":predicted.get("ctx.preedit")}));

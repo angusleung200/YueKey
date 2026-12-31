@@ -129,7 +129,7 @@ pub(super) fn probe(root: &Path) -> Result<ServerState> {
     );
     let mut request = vec![0u8; 65536];
     request[..4].copy_from_slice(&0x8002u32.to_le_bytes());
-    for (bytes, unit) in request[12..].chunks_exact_mut(2).zip(
+    for (bytes, unit) in request[12..].as_chunks_mut::<2>().0.iter_mut().zip(
         "action=session\nsession.client_app=yuekey.exe\nsession.client_type=tsf\n.\n"
             .encode_utf16(),
     ) {
@@ -181,8 +181,11 @@ pub(super) fn probe(root: &Path) -> Result<ServerState> {
         "Could not end the Weasel check session"
     );
     let units = response[4..count]
-        .chunks_exact(2)
-        .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .copied()
+        .map(u16::from_le_bytes)
         .take_while(|u| *u != 0)
         .collect::<Vec<_>>();
     let message = String::from_utf16(&units)?;

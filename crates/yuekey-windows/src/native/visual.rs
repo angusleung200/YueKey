@@ -6,7 +6,14 @@ use windows_sys::Win32::{
     System::Threading::GetCurrentProcessId, UI::WindowsAndMessaging::*,
 };
 /// Writes a standard uncompressed 32-bit BMP without a screenshot dependency.
-pub fn capture_window(hwnd: HWND, destination: &Path, expected_pid: Option<u32>) -> Result<()> {
+///
+/// # Safety
+/// The caller must keep the test window or its owning server alive during capture.
+pub unsafe fn capture_window(
+    hwnd: HWND,
+    destination: &Path,
+    expected_pid: Option<u32>,
+) -> Result<()> {
     unsafe {
         ensure!(
             std::env::var("GITHUB_ACTIONS").as_deref() == Ok("true"),

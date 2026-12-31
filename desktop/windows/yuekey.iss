@@ -178,6 +178,6 @@ begin
                 ewWaitUntilTerminated, ResultCode) then
       RaiseException('Could not start typing setup: ' + SysErrorMessage(ResultCode));
     if ResultCode <> 0 then
-      RaiseException('Typing setup needs attention. Open YueKey and choose Set up typing. Details: %LOCALAPPDATA%\YueKey\setup-report.json / 請開啟粵鍵並按「設定速成」重試。');
+      RaiseException('Typing setup needs attention. Open YueKey and choose Check and repair or Set up typing. Details: %LOCALAPPDATA%\YueKey\setup-report.json / 請在粵鍵「總覽」按「檢查並修復」或「設定速成」。');
   end;
 end;

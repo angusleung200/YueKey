@@ -126,111 +126,8 @@ fn checks(report: &Path, models: Option<&Path>, value: &mut serde_json::Value) -
         value["learning_lock"] = json!(true);
         let input = WindowsInput::new()?;
         let mut badge = Badge::new()?;
-        let parent = CreateWindowExW(
-            0,
-            wide("STATIC").as_ptr(),
-            wide("YueKey isolated Rust smoke test").as_ptr(),
-            WS_OVERLAPPEDWINDOW | WS_VISIBLE,
-            100,
-            100,
-            450,
-            220,
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-            std::ptr::null(),
-        );
-        ensure!(!parent.is_null(), "Could not create isolated test window");
-        struct Window(HWND);
-        impl Drop for Window {
-            fn drop(&mut self) {
-                unsafe {
-                    DestroyWindow(self.0);
-                }
-            }
-        }
-        let _window = Window(parent);
-        let normal = CreateWindowExW(
-            0,
-            wide("EDIT").as_ptr(),
-            wide("").as_ptr(),
-            WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL as u32,
-            20,
-            40,
-            360,
-            30,
-            parent,
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-            std::ptr::null(),
-        );
-        let password = CreateWindowExW(
-            0,
-            wide("EDIT").as_ptr(),
-            wide("").as_ptr(),
-            WS_CHILD | WS_VISIBLE | (ES_AUTOHSCROLL | ES_PASSWORD) as u32,
-            20,
-            90,
-            360,
-            30,
-            parent,
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-        );
-        ensure!(
-            !normal.is_null() && !password.is_null(),
-            "Could not create isolated Edit controls"
-        );
-        ShowWindow(parent, SW_RESTORE);
-        if SetForegroundWindow(parent) == 0
-            && std::env::var("GITHUB_ACTIONS").as_deref() == Ok("true")
-        {
-            ensure!(
-                SetWindowPos(
-                    parent,
-                    HWND_TOPMOST,
-                    0,
-                    0,
-                    0,
-                    0,
-                    SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW | SWP_NOACTIVATE
-                ) != 0,
-                "Could not expose own test window"
-            );
-            let mut point = POINT { x: 10, y: 10 };
-            ensure!(
-                ClientToScreen(normal, &mut point) != 0,
-                "Could not locate own test field"
-            );
-            ensure!(
-                WindowFromPoint(point) == normal,
-                "Own test field is covered; refusing to click"
-            );
-            ensure!(
-                SetCursorPos(point.x, point.y) != 0,
-                "Could not move within own test field"
-            );
-            let clicks = [MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP].map(|flags| INPUT {
-                r#type: INPUT_MOUSE,
-                Anonymous: INPUT_0 {
-                    mi: MOUSEINPUT {
-                        dx: 0,
-                        dy: 0,
-                        mouseData: 0,
-                        dwFlags: flags,
-                        time: 0,
-                        dwExtraInfo: 0,
-                    },
-                },
-            });
-            ensure!(
-                SendInput(2, clicks.as_ptr(), std::mem::size_of::<INPUT>() as i32) == 2,
-                "Own test click was rejected"
-            );
-        } else {
-            SetFocus(normal);
-        }
+        let (_window, normal, password) = test_controls()?;
+        let parent = _window.0;
         let deadline = Instant::now() + Duration::from_secs(10);
         let mut target = None;
         let mut stable = Instant::now();
@@ -347,5 +244,121 @@ fn checks(report: &Path, models: Option<&Path>, value: &mut serde_json::Value) -
             report.parent().unwrap_or(Path::new("."))
         )?);
         Ok(())
+    }
+}
+
+pub struct TestWindow(HWND);
+impl Drop for TestWindow {
+    fn drop(&mut self) {
+        unsafe {
+            DestroyWindow(self.0);
+        }
+    }
+}
+impl TestWindow {
+    pub fn handle(&self) -> HWND {
+        self.0
+    }
+}
+pub fn test_controls() -> Result<(TestWindow, HWND, HWND)> {
+    unsafe {
+        let parent = CreateWindowExW(
+            0,
+            wide("STATIC").as_ptr(),
+            wide("YueKey isolated Rust smoke test").as_ptr(),
+            WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+            100,
+            100,
+            450,
+            220,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null(),
+        );
+        ensure!(!parent.is_null(), "Could not create isolated test window");
+        let window = TestWindow(parent);
+        let normal = CreateWindowExW(
+            0,
+            wide("EDIT").as_ptr(),
+            wide("").as_ptr(),
+            WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL as u32,
+            20,
+            40,
+            360,
+            30,
+            parent,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null(),
+        );
+        let password = CreateWindowExW(
+            0,
+            wide("EDIT").as_ptr(),
+            wide("").as_ptr(),
+            WS_CHILD | WS_VISIBLE | (ES_AUTOHSCROLL | ES_PASSWORD) as u32,
+            20,
+            90,
+            360,
+            30,
+            parent,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        );
+        ensure!(
+            !normal.is_null() && !password.is_null(),
+            "Could not create isolated Edit controls"
+        );
+        ShowWindow(parent, SW_RESTORE);
+        if SetForegroundWindow(parent) == 0
+            && std::env::var("GITHUB_ACTIONS").as_deref() == Ok("true")
+        {
+            ensure!(
+                SetWindowPos(
+                    parent,
+                    HWND_TOPMOST,
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW | SWP_NOACTIVATE
+                ) != 0,
+                "Could not expose own test window"
+            );
+            let mut point = POINT { x: 10, y: 10 };
+            ensure!(
+                ClientToScreen(normal, &mut point) != 0,
+                "Could not locate own test field"
+            );
+            ensure!(
+                WindowFromPoint(point) == normal,
+                "Own test field is covered; refusing to click"
+            );
+            ensure!(
+                SetCursorPos(point.x, point.y) != 0,
+                "Could not move within own test field"
+            );
+            let clicks = [MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP].map(|flags| INPUT {
+                r#type: INPUT_MOUSE,
+                Anonymous: INPUT_0 {
+                    mi: MOUSEINPUT {
+                        dx: 0,
+                        dy: 0,
+                        mouseData: 0,
+                        dwFlags: flags,
+                        time: 0,
+                        dwExtraInfo: 0,
+                    },
+                },
+            });
+            ensure!(
+                SendInput(2, clicks.as_ptr(), std::mem::size_of::<INPUT>() as i32) == 2,
+                "Own test click was rejected"
+            );
+        } else {
+            SetFocus(normal);
+        }
+        Ok((window, normal, password))
     }
 }
