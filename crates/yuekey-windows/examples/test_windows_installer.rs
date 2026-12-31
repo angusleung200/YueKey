@@ -64,7 +64,6 @@ mod implementation {
         Ok(())
     }
     fn verify_first_input(app: &Path, examples: &Path, output: &Path, stage: &str) -> Result<()> {
-        dismiss_runner_prompt()?;
         let report = output.join(format!("{stage}-health.json"));
         let checked = run(
             &app.join("YueKey.exe"),
@@ -126,7 +125,7 @@ mod implementation {
         }
         Ok(None)
     }
-    fn dismiss_runner_prompt() -> Result<()> {
+    fn prepare_runner_desktop() -> Result<()> {
         if cfg!(target_arch = "aarch64") {
             unsafe {
                 use windows_sys::Win32::UI::WindowsAndMessaging::*;
@@ -134,7 +133,7 @@ mod implementation {
                 let prompt = FindWindowW(std::ptr::null(), title.as_ptr());
                 if !prompt.is_null() {
                     println!(
-                        "Dismissing the Windows ARM64 runner first-login prompt before input tests"
+                        "Dismissing the Windows ARM64 runner first-login prompt before installation"
                     );
                     ensure!(
                         PostMessageW(prompt, WM_CLOSE, 0, 0) != 0,
@@ -150,6 +149,11 @@ mod implementation {
                         FindWindowW(std::ptr::null(), title.as_ptr()).is_null(),
                         "Runner first-login prompt remained open"
                     );
+                    // This image defers login startup items until after the prompt.
+                    // Allow the shell to finish before installing either program,
+                    // or it can relaunch both in the middle of the desktop tests.
+                    println!("Allowing the hosted ARM64 desktop to complete first login");
+                    std::thread::sleep(Duration::from_secs(45));
                 }
             }
         }
@@ -185,6 +189,7 @@ mod implementation {
                 "Build and co-locate {name} before running installer tests"
             );
         }
+        prepare_runner_desktop()?;
         let data = native::data_directory()?;
         let appdata = PathBuf::from(std::env::var_os("APPDATA").context("APPDATA is missing")?);
         let rime = appdata.join("Rime");
@@ -216,8 +221,10 @@ mod implementation {
         let mut original_icons = None;
         for step in ["first", "install", "repair"] {
             let mut args = quiet();
+            if step != "first" {
+                args.push("/TASKS=startup".into());
+            }
             args.extend([
-                "/TASKS=startup".into(),
                 format!("/DIR={}", app.display()).into(),
                 format!("/LOG={}", output.join(format!("{step}.log")).display()).into(),
             ]);
@@ -281,6 +288,10 @@ mod implementation {
                 "Typing was not deployed automatically"
             );
             if step == "first" {
+                ensure!(
+                    !startup.exists(),
+                    "First install unexpectedly enabled login startup"
+                );
                 verify_first_input(&app, &examples, &output, "clean-install")?;
                 simulate_disabled_profile()?;
                 let disabled = output.join("disabled.json");
@@ -400,7 +411,6 @@ mod implementation {
                 );
             }
         }
-        dismiss_runner_prompt()?;
         let engine = weasel::detect(&WindowsSystem)?.context("Weasel disappeared")?;
         let smoke = examples.join("smoke_weasel.exe");
         let expected = machine(&smoke)?;
