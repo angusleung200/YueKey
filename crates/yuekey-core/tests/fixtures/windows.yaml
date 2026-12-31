@@ -1,0 +1,63 @@
+patch:
+  menu/page_size: 7
+  translator/enable_user_dict: true
+  translator/enable_sentence: false
+  translator/enable_encoder: false
+  quick_hk/learning: true
+  quick_hk/show_candidates: true
+  quick_hk/switch_key: Control_L
+  quick_hk/dictation_enabled: false
+  quick_hk/dictation_key: Control_R
+  ascii_composer/switch_key:
+    Caps_Lock: noop
+    Shift_L: noop
+    Shift_R: noop
+    Control_L: commit_code
+    Control_R: noop
+  switches/@1/reset: 1
+  switches/@2/reset: 0
+  style/horizontal: false
+  schema/icon: icons/yuekey-hk.ico
+  schema/ascii_icon: icons/yuekey-en.ico
+  preset_color_schemes/yuekey_light:
+    name: YueKey light
+    author: YueKey contributors
+    back_color: 16777215
+    border_color: 16777215
+    text_color: 2367776
+    candidate_text_color: 2367776
+    label_color: 2367776
+    comment_text_color: 2367776
+    hilited_text_color: 16777215
+    hilited_back_color: 14181895
+    hilited_candidate_text_color: 16777215
+    hilited_candidate_back_color: 14181895
+    hilited_label_color: 16777215
+    hilited_comment_text_color: 16777215
+  preset_color_schemes/yuekey_dark:
+    name: YueKey dark
+    author: YueKey contributors
+    back_color: 3157033
+    border_color: 3157033
+    text_color: 16250357
+    candidate_text_color: 16250357
+    label_color: 16250357
+    comment_text_color: 16250357
+    hilited_text_color: 16777215
+    hilited_back_color: 14181895
+    hilited_candidate_text_color: 16777215
+    hilited_candidate_back_color: 14181895
+    hilited_label_color: 16777215
+    hilited_comment_text_color: 16777215
+  style/font_face: Microsoft JhengHei
+  style/font_point: 18
+  style/label_font_point: 18
+  style/comment_font_point: 18
+  style/color_scheme: yuekey_dark
+  style/color_scheme_dark: yuekey_dark
+  style/inline_preedit: true
+  style/preedit_type: composition
+  style/layout/type: vertical
+  style/vertical_text: false
+  style/fullscreen: false
+  style/layout/corner_radius: 8

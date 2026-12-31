@@ -14,23 +14,35 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: '0'
+  CUDA_VISIBLE_DEVICES: ''
+
 jobs:
   typing-data:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Prepare verified cross-platform typing data
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: data-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Verify the shared Quick dictionary and prepare Weasel data
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-yaml binutils-mingw-w64-i686
-          /usr/bin/python3 tools/fetch_sources.py
-          /usr/bin/python3 tools/build_data.py
-          /usr/bin/python3 tools/prepare_windows_data.py
-          /usr/bin/python3 tools/build_keyboard_resource.py
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+          sudo apt-get install -y binutils-mingw-w64-i686
+          cargo build --locked -p xtask
+          target/debug/xtask fetch
+          target/debug/xtask data
+          target/debug/xtask check-data
+          target/debug/xtask windows-data
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: windows-data
           path: build/windows-data/
@@ -46,50 +58,37 @@ jobs:
           - runner: ubuntu-24.04-arm
             arch: arm64
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 65
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: target/release
+          key: linux-${{ matrix.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'Dockerfile.dev') }}
       - name: Build Ubuntu environment
         run: docker build --network host -f Dockerfile.dev -t quick-hk-dev:26.04 .
-      - name: Freeze and validate bundled CPU speech and models
-        run: >-
-          docker run --rm --init --user "$(id -u):$(id -g)" --network host -v "$PWD:/work"
-          quick-hk-dev:26.04 bash -c 'python3 -m venv build/linux-venv &&
-          build/linux-venv/bin/python -m pip install --require-hashes --only-binary=:all: -r desktop/linux/requirements.txt &&
-          build/linux-venv/bin/python tools/package_linux_speech.py'
-      - name: Build, test and package
-        run: >-
-          docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work"
-          quick-hk-dev:26.04 make all test packages
-      - name: Check GNOME extension lifecycle
+      - name: Test Rust, Slint, librime, D-Bus and offline Cantonese speech
         run: |
+          docker run --rm --init --user "$(id -u):$(id -g)" --network host -v "$PWD:/work" \
+            quick-hk-dev:26.04 bash -ec '
+              make test packages
+              cargo clippy --release --locked --workspace --all-targets -- -D warnings
+              if [ "$(dpkg --print-architecture)" = amd64 ]; then target/release/xtask source; fi'
           node desktop/gnome/test-extension.cjs
           node desktop/gnome/test-dictation.cjs
-      - name: Check GTK settings at 200 percent scale with dark system theme
-        run: >-
-          docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work"
-          -e GDK_SCALE=2 -e GTK_THEME=Adwaita:dark quick-hk-dev:26.04
-          bash -c 'PYTHONPATH=src GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_A11Y=none
-          xvfb-run -a -s "-screen 0 2400x1800x24" python3 -m pytest tests/test_gui.py -q'
-      - name: Check dictation gesture and Rime bridge
-        run: |
-          docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" quick-hk-dev:26.04 ctest --test-dir build/native --output-on-failure
-          docker run --rm --init -e QUICK_HK_ISOLATED_BUS=1 -v "$PWD:/work:ro" quick-hk-dev:26.04 dbus-run-session -- python3 tools/smoke_dictation_bridge.py
-      - name: Validate Debian metadata
-        run: >-
-          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work:ro"
-          quick-hk-dev:26.04 lintian --tag-display-limit 0 dist/*.deb
-      - name: Install and exercise IBus, Fcitx5 and KDE dictation
-        run: >-
-          docker run --rm --init --network host -v "$PWD:/work:ro"
-          quick-hk-dev:26.04 python3 tools/test_packages.py --with-desktops
-      - name: Package corresponding source
-        if: matrix.arch == 'amd64'
-        run: python3 tools/package_source.py
-      - name: Keep development packages
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - name: Validate Debian package metadata
+        run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work:ro" quick-hk-dev:26.04 lintian --tag-display-limit 0 dist/*.deb
+      - name: Verify package migration, IBus, Fcitx5 and dictation
+        run: docker run --rm --init --network host -v "$PWD:/work:ro" quick-hk-dev:26.04 target/release/examples/test_packages --with-desktops
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: slint-linux-${{ matrix.arch }}
+          path: build/ui*/*.png
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: release-ubuntu-${{ matrix.arch }}
           path: |
@@ -106,61 +105,58 @@ jobs:
         include:
           - runner: windows-2025
             arch: x64
+            target: x86_64-pc-windows-msvc
           - runner: windows-2025
             arch: x86
+            target: i686-pc-windows-msvc
           - runner: windows-11-arm
             arch: arm64
+            target: aarch64-pc-windows-msvc
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 75
     env:
-      PYTHONUTF8: '1'
-      PYTHONPATH: src
-      CUDA_VISIBLE_DEVICES: ''
+      TARGET: ${{ matrix.target }}
+      ARCH: ${{ matrix.arch }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
-        id: runtime-python
-        with:
-          python-version: '3.12'
-          architecture: ${{ matrix.arch }}
-          cache: pip
-          cache-dependency-path: desktop/windows/requirements.txt
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           name: windows-data
           path: build/windows-data
-      - name: Install hash-locked build and CPU runtime dependencies
-        run: >-
-          python -m pip install --require-hashes --only-binary=:all: -r desktop/windows/requirements.txt
-      - name: Test Windows upgrades, settings, learning locks, microphones and focus guards
-        run: python -m pytest tests/test_windows.py tests/test_downloads.py -q
-      - name: Fetch verified Weasel installer with the native Python runtime
-        # ARM64's secondary x64 Python is only for loading the Weasel DLL.
-        # Populate the shared cache before switching to that minimal runtime.
-        run: python -c "from quick_hk.windows_weasel import fetch_installer, installer_path; fetch_installer(installer_path())"
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
-        id: rime-python
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
-          python-version: '3.12'
-          # Official Weasel uses its x64 Rime server on Windows 11 ARM64.
-          architecture: ${{ matrix.arch == 'x86' && 'x86' || 'x64' }}
-      - name: Test typing in the official Weasel runtime
+          path: |
+            ~/.cargo/registry
+            target
+          key: windows-${{ matrix.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Build native YueKey and run Rust tests
+        shell: pwsh
         run: |
-          & "${{ steps.rime-python.outputs.python-path }}" tools/smoke_weasel.py
-      - name: Package setup EXE and portable application
-        run: '& "${{ steps.runtime-python.outputs.python-path }}" tools/package_windows.py'
-      - name: Test installer, repair, CPU runtime and uninstall without a microphone
-        run: '& "${{ steps.runtime-python.outputs.python-path }}" tools/test_windows_installer.py'
-      - name: Keep installer diagnostics
+          $PSNativeCommandUseErrorActionPreference = $true
+          rustup target add $env:TARGET
+          cargo build --locked --release --target $env:TARGET -p yuekey-windows -p yuekey-speech -p xtask
+          cargo test --locked --release --target $env:TARGET -p yuekey-windows -p yuekey-core -p yuekey-speech -p yuekey-ui
+          cargo build --locked --release --target $env:TARGET -p yuekey-windows --examples
+          if ($env:ARCH -eq 'arm64') {
+            rustup target add x86_64-pc-windows-msvc
+            cargo build --locked --release --target x86_64-pc-windows-msvc -p yuekey-windows --example smoke_weasel
+            Copy-Item target/x86_64-pc-windows-msvc/release/examples/smoke_weasel.exe "target/$env:TARGET/release/examples/" -Force
+          }
+      - name: Build Setup EXE and portable ZIP
+        run: '& "target/$env:TARGET/release/xtask.exe" windows'
+      - name: Check Weasel, installer, repair, UI Automation, CPU recognition and removal
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          & "target/$env:TARGET/release/examples/test_windows_installer.exe" "$PWD/dist/YueKey-$version-windows-$env:ARCH-setup.exe" "$PWD/build/windows-installer" "$PWD/build/speech-models"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: windows-installer-diagnostics-${{ matrix.arch }}
           path: build/windows-installer/
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: release-windows-${{ matrix.arch }}
           path: |
@@ -189,7 +185,7 @@ jobs:
           path: dist
       - name: Generate and verify final checksums
         run: |
-          python3 tools/release_checksums.py
+          cargo xtask checksums
           cd dist
           sha256sum --check SHA256SUMS
       - name: Publish free downloads after all checks pass
@@ -198,7 +194,7 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           if gh release view "$RELEASE_TAG" --json isDraft > release-state.json 2>/dev/null; then
-            python3 -c 'import json; assert json.load(open("release-state.json"))["isDraft"], "Refusing to overwrite an already published release"'
+            test "$(jq -r .isDraft release-state.json)" = true || { echo "Refusing to overwrite an already published release"; exit 1; }
           else
             gh release create "$RELEASE_TAG" --draft --verify-tag --title "粵鍵 YueKey $RELEASE_TAG" --notes-file docs/RELEASE.md
           fi

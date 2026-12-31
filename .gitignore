@@ -1,4 +1,4 @@
-/build/
+/build
 /dist/
 __pycache__/
 *.py[cod]
@@ -6,3 +6,5 @@ __pycache__/
 .ruff_cache/
 *.egg-info/
 /.venv/
+/target/
+/.audit/

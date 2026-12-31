@@ -1,0 +1,22 @@
+[package]
+name = "yuekey-cli"
+version = "0.6.9"
+edition = "2024"
+
+[[bin]]
+name = "quick-hk"
+path = "src/main.rs"
+
+[features]
+default = ["ui"]
+ui = ["yuekey-linux/ui"]
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+serde_json = "1"
+yuekey-core = { path = "../yuekey-core" }
+yuekey-linux = { path = "../yuekey-linux" }
+
+[dev-dependencies]
+tempfile = "3"

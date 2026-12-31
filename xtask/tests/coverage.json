@@ -1,0 +1,26 @@
+{
+  "characters": 29437,
+  "mappings": 31465,
+  "codes": 674,
+  "punctuation_mappings": 75,
+  "prediction_prefixes": 149672,
+  "phrases": 285964,
+  "required_samples": {
+    "蘋": "tc",
+    "果": "wd",
+    "公": "ci",
+    "司": "sr",
+    "你": "of",
+    "好": "vd",
+    "嘅": "ru",
+    "喺": "rf",
+    "唔": "rr",
+    "冇": "kb",
+    "咗": "rm",
+    "啲": "ri",
+    "嚟": "re",
+    "㗎": "rd",
+    "𨋢": "jt"
+  },
+  "source_manifest_sha256": "87784098b69050de1717b002f762dc661cf20aabc1fb9d205ff78575b825071f"
+}

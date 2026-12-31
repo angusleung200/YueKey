@@ -1,10 +1,26 @@
-# Dictation validation
+# 驗證範圍 · Validation scope
+
+目前原始碼使用 Rust 及 Slint。以下歷史紀錄保留舊 Python、GTK 及 PyInstaller 版本的指令、數據及 CI 連結，不能作為本次遷移的通過證據。舊指令只供重現歷史版本，不適用於目前 checkout。
+
+The current source uses Rust and Slint. The historic records below retain commands, measurements, and CI links for earlier Python, GTK, and PyInstaller versions. They are not evidence that the migration passed. Historic commands apply to their original revisions.
+
+現行測試指令見[開發指南](DEVELOPING.md)，測試定義見 [CI 工作流程](../.github/workflows/ci.yml)。`make test` 包含 Rust、librime、原生語音、C++、D-Bus 及 Slint 圖片檢查。CI 另定義安裝、修復及移除測試。這些是預定檢查範圍，沒有在本文新增任何執行結果。
+
+See the [development guide](DEVELOPING.md) for current commands and the [CI workflow](../.github/workflows/ci.yml) for configured checks. `make test` includes Rust, librime, native speech, C++, D-Bus, and Slint captures. CI also defines installation, repair, and removal checks. These describe configured coverage. This document adds no new execution results.
+
+完整 GNOME 及 KDE Wayland 桌面、實機麥克風、Windows 應用程式欄位及不同音訊驅動仍須實際驗證。Xvfb、公開 WAV 及 UI Automation 測試不能代替所有使用情境。Windows x86 的 WOW64 測試不能證明完整 32 位元 Windows 安裝相容。
+
+Full GNOME and KDE Wayland sessions, physical microphones, Windows application fields, and audio drivers still need hands-on validation. Xvfb, public WAV, and UI Automation checks do not establish every use case. WOW64 checks do not validate a complete 32-bit Windows installation.
+
+## 歷史紀錄 · Historic record
+
+## Dictation validation
 
 Implementation targets: Ubuntu 26.04 GNOME Shell 50/IBus, Kubuntu 26.04 KDE/Fcitx5, and Windows 11 x64. The historical desktop measurements below used GNOME/IBus. Selected model:
 SenseVoice Small Yue INT8, sherpa export 2025-09-09. All speech models use the
 CPU provider, with four recognition threads and one punctuation/VAD thread.
 
-## Automated checks
+### Automated checks
 
 - The ordinary suite passes 73 tests and 15 subtests, covering existing typing,
   deployment and GTK settings alongside new dictation ownership/setup checks.
@@ -40,7 +56,7 @@ node desktop/gnome/test-extension.cjs
 node desktop/gnome/test-dictation.cjs
 ```
 
-## CPU measurements on this computer
+### CPU measurements on this computer
 
 Intel Core i7-14700KF; warm model; sherpa-onnx 1.13.8. Six public Cantonese
 recordings bundled with the upstream model, lasting 3.07–13.8 seconds, took
@@ -54,7 +70,7 @@ Proper names, Cantonese particles and punctuation had some errors. The separate
 English sample also had errors and uppercase output. Universal application compatibility and a measured character-error rate have
 not been established.
 
-## Desktop activation and remaining manual checks
+### Desktop activation and remaining manual checks
 
 GNOME 50 does not reload extension JavaScript in an existing session. Sign out
 and back in after installing the optional extension/native plugin. Confirm
@@ -74,7 +90,7 @@ long recordings, and Cantonese/English mixtures. Recognition-only measurements
 above do not substitute for this desktop verification.
 
 
-## KDE and Windows in 0.4.0
+### KDE and Windows in 0.4.0
 
 `tools/smoke_fcitx5.py`, called by installed-package CI, now validates the native
 KDE dictation bridge and production controller with a deterministic worker.
@@ -90,7 +106,7 @@ indicator, and tests microphone disconnect/shutdown and stable device selection.
 See [platform-parity.md](platform-parity.md) for the feature matrix and limits.
 
 
-## Compact dictation capsule in 0.6.8
+### Compact dictation capsule in 0.6.8
 
 Ubuntu GNOME and Windows use a 64 × 24 logical-pixel green capsule with an
 outlined microphone, divider and 粵. It is centred below the caret and moves

@@ -10,7 +10,7 @@ This guide targets Ubuntu 26.04 amd64／arm64 with GNOME Shell 50/IBus and Kubun
 
 The product is **YueKey**; the package is `yuekey` and commands remain `quick-hk` and the **港式速成** Rime scheme name. Run all `quick-hk` commands as your desktop user. Only system package installation/removal needs `sudo`.
 
-[建置 · Build](#build) · [GNOME](#gnome) · [語音 · Dictation](#dictation-setup) · [免登出 · Without signing out](#live-activation) · [KDE](#kde) · [排解問題 · Troubleshooting](#troubleshooting) · [移除 · Uninstall](#uninstall)
+[開發及測試 · Development](DEVELOPING.md) · [建置 · Build](#build) · [GNOME](#gnome) · [語音 · Dictation](#dictation-setup) · [免登出 · Without signing out](#live-activation) · [KDE](#kde) · [排解問題 · Troubleshooting](#troubleshooting) · [移除 · Uninstall](#uninstall)
 
 <a id="build"></a>
 ## 1. 準備安裝套件 · Prepare the packages
@@ -24,13 +24,9 @@ Download the single all-in-one `.deb` and `SHA256SUMS` for free from [GitHub Rel
 The following steps build local `.deb` packages from source. Install [Docker Engine](https://docs.docker.com/engine/install/ubuntu/), confirm that `docker version` can connect to Docker, then run these commands in the project root containing `Dockerfile.dev`:
 
 ```bash
-docker build -f Dockerfile.dev -t yuekey-dev:26.04 .
+docker build -f Dockerfile.dev -t quick-hk-dev:26.04 .
 docker run --rm --init --user "$(id -u):$(id -g)" \
-  -v "$PWD:/work" yuekey-dev:26.04 bash -c '
-  python3 -m venv build/linux-venv &&
-  build/linux-venv/bin/python -m pip install --require-hashes --only-binary=:all: -r desktop/linux/requirements.txt &&
-  build/linux-venv/bin/python tools/package_linux_speech.py &&
-  make all test packages'
+	-v "$PWD:/work" quick-hk-dev:26.04 make test packages
 ```
 
 首次建置需要網絡。若 Docker 的 bridge 網絡無法連接套件來源，可按網絡環境嘗試在 `docker build` 及 `docker run` 加上 `--network host`。這不是所有網絡問題的通用修復。
@@ -97,9 +93,9 @@ Older packages may show the previous settings-window name; the command is the sa
 <a id="dictation-setup"></a>
 ## 3. GNOME：加入廣東話語音 · Add Cantonese dictation
 
-all-in-one DEB 已包含 SenseVoice Small Yue INT8、Silero VAD、CT-Transformer INT8 標點模型、OpenCC 及獨立 CPU 執行環境。毋須安裝 uv／Python 或另行下載模型。`setup` 會核對已安裝檔案並測試靜音，不會開啟麥克風。
+all-in-one DEB 已包含 SenseVoice Small Yue INT8、Silero VAD、CT-Transformer INT8 標點模型、OpenCC 及獨立 CPU 執行環境。原生 Rust 語音服務不需要 Python；毋須另行下載模型。`setup` 會核對已安裝檔案並測試靜音，不會開啟麥克風。
 
-The all-in-one DEB includes SenseVoice Small Yue INT8, Silero VAD, CT-Transformer INT8 punctuation, OpenCC and an isolated CPU runtime. No uv, separate Python setup or model download is needed. `setup` verifies installed files and checks silence without opening the microphone.
+The all-in-one DEB includes SenseVoice Small Yue INT8, Silero VAD, CT-Transformer INT8 punctuation, OpenCC and an isolated CPU runtime. The native Rust speech service needs no Python or separate model download. `setup` verifies installed files and checks silence without opening the microphone.
 
 ```bash
 quick-hk dictation setup
@@ -209,9 +205,9 @@ quick-hk configure --frontend fcitx5
 
 ## 6. 常用操作與設定 · Everyday use and settings
 
-0.6.7 的設定視窗與 Windows 採用相同四頁版面。升級後重新開啟 **粵鍵 YueKey** 或執行 `quick-hk configure` 即可使用；更新設定視窗毋須登出。Kubuntu 使用 `quick-hk configure --frontend fcitx5`。
+Rust 版本以 Slint 與 Windows 共用四頁設定介面。升級後重新開啟 **粵鍵 YueKey** 或執行 `quick-hk configure` 即可使用；更新設定視窗毋須登出。Kubuntu 使用 `quick-hk configure --frontend fcitx5`。
 
-The 0.6.7 Settings window follows the Windows four-page layout. After upgrading, reopen **YueKey** or run `quick-hk configure`; the Settings UI needs no sign-out. On Kubuntu, use `quick-hk configure --frontend fcitx5`.
+The Rust build shares its four-page Slint settings interface with Windows. After upgrading, reopen **YueKey** or run `quick-hk configure`; the Settings UI needs no sign-out. On Kubuntu, use `quick-hk configure --frontend fcitx5`.
 
 | 分頁 · Page | 用途 · Use |
 | --- | --- |
@@ -224,7 +220,7 @@ The 0.6.7 Settings window follows the Windows four-page layout. After upgrading,
 
 After changing typing options, choose **Save changes** at the lower right. Switching pages preserves unsaved values. Enable/disable on the Voice page saves and deploys settings, preparing missing models before enabling. Reload the input method to activate updated settings. The speech service runs in the background after Settings closes.
 
-![Ubuntu 輸入設定 · Ubuntu Typing settings](images/ubuntu-typing-v0.6.7.png)
+![Slint 輸入設定 · Slint Typing settings](images/slint-typing.png)
 
 
 中文模式的速成碼不分大小階：`hi`、`HI` 或混合大小階都可取碼。Caps Lock 或按住 Shift 輸入字母不會變成英文；單按設定的中英切換鍵（預設左 Shift）仍會切換中英。
@@ -302,7 +298,9 @@ In speech status, top-level `ready` means the models are prepared; `service.read
 | 設定／Preferences | `~/.config/quick-hk/settings.toml` |
 | GNOME Rime | `~/.config/ibus/rime` |
 | Fcitx5 Rime | `~/.local/share/fcitx5/rime` |
-| 語音模型及環境／Speech models and runtime | `~/.local/share/quick-hk/dictation` |
+| DEB 語音模型／Packaged speech models | `/usr/share/yuekey/models` |
+| DEB 原生語音執行環境／Packaged native speech runtime | `/usr/lib/yuekey/speech` |
+| 原始碼安裝語音資料／Source-install speech data | `~/.local/share/quick-hk/dictation` |
 | 設定備份／Configuration backups | `~/.local/state/quick-hk` |
 
 適用位置會遵從 `XDG_CONFIG_HOME`、`XDG_DATA_HOME` 或 `XDG_STATE_HOME`；IBus Rime 使用 `$HOME/.config/ibus/rime`。兩個前端的學習資料獨立保存。

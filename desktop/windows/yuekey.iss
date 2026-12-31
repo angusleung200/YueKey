@@ -1,5 +1,5 @@
 ﻿; YueKey per-user installer. SPDX-License-Identifier: MIT
-; Build with tools/package_windows.py on Windows using Inno Setup 6.7+.
+; Build with cargo xtask windows on Windows using Inno Setup 6.7+.
 #ifndef AppVersion
   #error AppVersion is required
 #endif

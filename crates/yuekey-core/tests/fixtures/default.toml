@@ -1,0 +1,14 @@
+# 粵鍵 YueKey settings. Run quick-hk deploy after editing.
+horizontal = true
+page_size = 9
+font_size = 18
+learning = true
+prediction = true
+show_candidates = true
+ascii_punctuation = false
+theme = "light"
+switch_key = "Shift_L"
+dictation_enabled = false
+dictation_key = "Control_L"
+dictation_microphone = "default"
+dictation_punctuation = true

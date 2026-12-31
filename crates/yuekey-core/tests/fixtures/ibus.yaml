@@ -1,0 +1,21 @@
+patch:
+  menu/page_size: 7
+  translator/enable_user_dict: true
+  translator/enable_sentence: false
+  translator/enable_encoder: false
+  quick_hk/learning: true
+  quick_hk/show_candidates: true
+  quick_hk/switch_key: Control_L
+  quick_hk/dictation_enabled: true
+  quick_hk/dictation_key: Control_R
+  ascii_composer/switch_key:
+    Caps_Lock: noop
+    Shift_L: noop
+    Shift_R: noop
+    Control_L: commit_code
+    Control_R: noop
+  switches/@1/reset: 1
+  switches/@2/reset: 0
+  style/horizontal: false
+  predictor/preedit: true
+  engine/processors/@before 0: quick_hk_dictation

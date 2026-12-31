@@ -1,44 +1,49 @@
 # 架構與支援範圍 · Architectures and support
 
-一個 DEB 可包含全部 YueKey 功能，但含原生程式的 DEB 不能同時作為 x86、x64 及 ARM 安裝檔。每個 CPU 架構都須獨立建置、安裝及測試。
+原生執行檔、Rime 插件及語音函式庫須按 CPU 架構分別建置。下表列出目前工作流程定義的目標及檢查，不代表本次 Rust 遷移已在 CI 通過。
 
-An all-in-one DEB contains every YueKey component, but native binaries require a separate package for each CPU architecture. Each target is built, installed and tested separately.
+Native executables, Rime plugins, and speech libraries need separate builds for each CPU architecture. This table describes the current workflow targets and checks. It does not claim that CI has passed for the Rust migration.
 
-| Target | Installer | Automated validation |
+| 目標 · Target | 安裝檔 · Installer | 預定 CI 環境 · Configured CI environment |
 | --- | --- | --- |
-| Ubuntu 26.04 amd64, GNOME 50 / KDE | `yuekey_*_amd64.deb` | Native x64 Linux runner, Ubuntu container, IBus/Fcitx5 input, package migration, frozen CPU speech |
-| Ubuntu 26.04 arm64, GNOME 50 / KDE | `yuekey_*_arm64.deb` | Native ARM64 Linux runner, same container/runtime/input checks |
-| Windows x64 | `YueKey-*-windows-x64-setup.exe` / ZIP | Windows Server 2025 x64 runner, x64 companion and Weasel runtime |
-| Windows x86 / 32-bit | `YueKey-*-windows-x86-setup.exe` / ZIP | 32-bit Python and executable on the x64 Windows runner; 28-byte Win32 INPUT, x86 Weasel runtime |
-| Windows 11 ARM64 | `YueKey-*-windows-arm64-setup.exe` / ZIP | Native Windows 11 ARM runner and companion; official Weasel's x64 Rime server through Windows emulation |
+| Ubuntu / Kubuntu 26.04 amd64 | `yuekey_*_amd64.deb` | `ubuntu-24.04` runner, Ubuntu 26.04 container |
+| Ubuntu / Kubuntu 26.04 arm64 | `yuekey_*_arm64.deb` | `ubuntu-24.04-arm` runner, Ubuntu 26.04 container |
+| Windows x64 | `YueKey-*-windows-x64-setup.exe`, ZIP | `windows-2025`, `x86_64-pc-windows-msvc` |
+| Windows x86 | `YueKey-*-windows-x86-setup.exe`, ZIP | `windows-2025`, `i686-pc-windows-msvc`, WOW64 |
+| Windows 11 ARM64 | `YueKey-*-windows-arm64-setup.exe`, ZIP | `windows-11-arm`, `aarch64-pc-windows-msvc` |
 
-Windows checks cover fresh installation of the bundled Weasel engine, automatic profile deployment, engine reuse on repair, four-page UI navigation at two window sizes, installer removal, real Unicode insertion into an isolated text field, password/focus guards, settings, learning locks and public Cantonese audio. They never record a microphone. The x86 executable is tested on 64-bit Windows through WOW64; a complete 32-bit Windows 10 installation has not been tested. Linux tests exercise both input frameworks, but do not replace hands-on GNOME/KDE Wayland and microphone testing on each device.
+Linux 以 `dpkg --print-architecture` 選檔。Windows 在「設定 → 系統 → 關於 → 系統類型」查看架構。ARM 指 ARM64，不是 ARM32。
 
-Windows 測試包括內置小狼毫引擎全新安裝、自動部署、修復時沿用引擎、四頁介面於兩種視窗大小的導覽、移除、真實文字欄輸入、密碼及焦點保護、設定、學習資料鎖定及公開廣東話錄音。測試不會收音。x86 程式在 64-bit Windows 的 WOW64 驗證，尚未於完整 32-bit Windows 10 實機驗證。Linux 兩種輸入框架均有測試；完整 Wayland 桌面及不同硬件麥克風仍需實機驗證。
+On Linux, select the package with `dpkg --print-architecture`. On Windows, check **Settings → System → About → System type**. ARM means ARM64 here, not ARM32.
 
-## 選擇下載檔案 · Choose a download
+## Linux 套件 · Linux packages
 
-- Linux: `dpkg --print-architecture` returns `amd64` or `arm64` for these packages.
-- Windows: **Settings → System → About → System type**. Use x64 for Intel/AMD 64-bit, x86 for 32-bit, or ARM64 for ARM-based PCs.
-- `x32` here means **32-bit x86**, not Linux's separate x32 ABI.
-- ARM means **ARM64 / AArch64** in this release. ARM32 / armhf is not packaged.
+單一 DEB 包含速成字典、預測、Rust CLI、Slint 設定、GNOME 及 KDE 資源、Rime 語音橋接、原生 CPU 語音 worker、共享函式庫及已核對模型。已安裝套件不需要 Python、pip、uv 或 Linux 模型下載。語音預設關閉。
 
-## DEB 內有甚麼？ · What is all-in-one?
+The single DEB includes Quick data, predictions, the Rust CLI, Slint settings, GNOME and KDE assets, native speech bridges, the CPU worker, shared libraries, and verified models. Installed packages need no Python, pip, uv, or Linux model download. Dictation is off by default.
 
-The single DEB includes the scheme/dictionary/predictions, settings app, GNOME extensions, KDE addon/themes, Rime speech bridge, a frozen Python CPU recognizer, and checksum-verified SenseVoice Small Yue INT8, Silero VAD and CT-Transformer INT8 models. No uv, pip or model download is needed during Linux speech setup. Dictation remains opt-in.
+APT 仍需處理 Ubuntu 系統函式庫、字型、IBus 及 Fcitx5。套件不包含整個桌面或 Ubuntu 軟件庫。Rime ABI 及系統依賴針對 Ubuntu 26.04；舊 Ubuntu 或 Debian 需要自己的建置與驗證。
 
-單一 DEB 已包括速成字典／關聯字、設定介面、GNOME／KDE 整合、語音橋接、獨立 CPU 執行環境及已驗證模型。Linux 語音設定毋須 uv、pip 或下載模型；語音預設關閉。
+APT still resolves Ubuntu libraries, fonts, IBus, and Fcitx5. The package does not include a desktop shell or Ubuntu's dependency repositories. Native ABI and package dependencies target Ubuntu 26.04. Older Ubuntu and Debian releases need separate builds and validation.
 
-APT still resolves system libraries, fonts, IBus and Fcitx5 from Ubuntu. The package does not install the GNOME or KDE desktop shell. Existing desktop selection is not changed. This is an all-in-one **YueKey** package, not an offline copy of Ubuntu's dependency repositories. Its native Rime/Fcitx ABI dependencies target Ubuntu 26.04 specifically.
+Linux 工作流程定義實際 librime、IBus、Fcitx5、D-Bus、原生 CPU 語音、Slint 截圖及套件遷移測試。容器與 Xvfb 不能代替完整 GNOME 或 KDE Wayland 實機測試。
 
-APT 仍會由 Ubuntu 安裝所需系統函式庫、字型、IBus 及 Fcitx5；不會安裝 GNOME／KDE 桌面或更改預設輸入框架。這是 YueKey 全合一套件，不是整個 Ubuntu 軟件庫的離線副本。原生 Rime／Fcitx 依賴針對 Ubuntu 26.04。
+The Linux workflow defines real librime, IBus, Fcitx5, D-Bus, native CPU speech, Slint captures, and package migration checks. Containers and Xvfb do not replace full GNOME or KDE Wayland validation.
 
-## 不能承諾的版本 · Unavailable targets
+## Windows 套件 · Windows packages
 
-Ubuntu 26.04 has no i386 kernel, installer or bootloader. Its i386 packages supplement amd64 systems; they do not form a 32-bit desktop OS. The pinned sherpa-onnx Python runtime also has no Linux i686 wheel. Therefore no full-feature Linux x86 DEB is published. ARM32 additionally needs a separately validated NumPy/runtime build and desktop image. Renaming an amd64 package or marking its native payload `Architecture: all` would not make either target work.
+EXE 及 ZIP 包含原生 Rust 程式、Slint 介面、語音函式庫及獨立的小狼毫 0.17.4 安裝檔。首次啟用語音時下載模型。ARM64 程式使用原生語音函式庫；官方小狼毫伺服器的 x64 路徑使用 Windows 模擬。
 
-Ubuntu 26.04 沒有 i386 核心或桌面安裝程式；i386 套件只補充 amd64 系統。本工具鎖定的 sherpa-onnx Python 執行環境亦沒有 Linux i686 wheel，因此不發佈聲稱支援全部功能的 Linux x86 DEB。ARM32 另需驗證 NumPy／語音執行環境及桌面系統。不能只改檔名或標示 `Architecture: all` 當作支援。
+The EXE and ZIP include Rust executables, Slint UI, native speech libraries, and the separate official Weasel 0.17.4 installer. Models download on first speech setup. The ARM64 app uses native speech libraries. The official Weasel server's x64 path uses Windows emulation.
 
-Older Ubuntu/Debian releases need their own native builds and desktop integration validation. These 26.04 DEBs are not advertised for them. Windows x64/x86 installers accept Windows 10 2004 and newer; ARM64 requires Windows 11, matching the official Weasel server's emulation path.
+Windows 工作流程定義安裝、修復、移除、Weasel 輸入、UI Automation、圖示還原及公開廣東話 WAV 測試，不會開啟麥克風。x86 在 WOW64 執行，不能推論完整 32 位元 Windows 桌面已驗證。
 
-Official references, checked 2026-09-13: [Ubuntu architectures](https://ubuntu.com/project/docs/how-ubuntu-is-made/concepts/supported-architectures/), [sherpa-onnx 1.13.8 wheel inventory](https://pypi.org/project/sherpa-onnx/1.13.8/#files), [official Weasel 0.17.4 installer architecture selection](https://github.com/rime/weasel/blob/0.17.4/output/install.nsi), [GitHub runner architectures](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+The Windows workflow defines installation, repair, removal, Weasel input, UI Automation, icon restoration, and public Cantonese WAV checks. It does not open a microphone. x86 runs under WOW64. This does not validate a complete 32-bit Windows desktop.
+
+## 未提供的目標 · Unavailable targets
+
+目前不建置 Linux i386、Linux ARM32 或跨 Ubuntu 版本通用 DEB。語音執行環境清單只包含上表五種目標。不能以改名或 `Architecture: all` 轉換原生套件。
+
+Linux i386, Linux ARM32, and universal DEBs across Ubuntu releases are not built. The speech runtime manifest contains only the five targets above. Renaming a package or using `Architecture: all` cannot convert native binaries.
+
+[工作流程定義 · Workflow](../.github/workflows/ci.yml) · [建置指令 · Build commands](DEVELOPING.md) · [歷史驗證 · Historic validation](compatibility.md) · [小狼毫來源 · Weasel source](WEASEL.md)

@@ -1,0 +1,255 @@
+import { Palette, AboutSlint, CheckBox, ComboBox, LineEdit, SpinBox, ScrollView, ProgressIndicator } from "std-widgets.slint";
+
+export enum Action { setup, apply, toggle-voice, refresh, reset-learning, remove, open-guide, open-folder }
+export struct Preferences {
+    horizontal: bool, page-size: int, font-size: int, learning: bool, prediction: bool,
+    show-candidates: bool, ascii-punctuation: bool, theme: int, switch-key: int,
+    dictation-enabled: bool, dictation-key: int, microphone: int, dictation-punctuation: bool,
+}
+
+component Note inherits Text {
+    color: #526773;
+    wrap: word-wrap;
+    font-size: 14px;
+}
+
+component Command inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary;
+    in property <bool> nav;
+    in property <bool> selected;
+    in property <bool> enabled: true;
+    callback activated();
+    accessible-role: button;
+    accessible-label: text;
+    accessible-enabled: enabled;
+    accessible-action-default => { if root.enabled { root.activated(); } }
+    forward-focus: focus;
+    focus := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == " " {
+                root.activated();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    height: nav ? 46px : 40px;
+    background: nav ? (selected ? #24515B : pointer.has-hover ? #204650 : transparent)
+        : primary ? (pointer.has-hover ? #006960 : #007D75) : (pointer.has-hover ? #E6F4F0 : white);
+    border-width: focus.has-focus ? 2px : (primary || nav ? 0px : 1px);
+    border-color: focus.has-focus ? #58bdad : #c5d5dc;
+    opacity: enabled ? 1 : 0.6;
+    HorizontalLayout {
+        padding-left: 15px; padding-right: 15px;
+        Text {
+            text: root.text; font-size: 14px;
+            color: root.nav ? (root.selected ? white : #c2d5dc) : root.primary ? white : #142c37;
+            horizontal-alignment: root.nav ? left : center;
+            vertical-alignment: center;
+        }
+    }
+    pointer := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { focus.focus(); root.activated(); }
+    }
+}
+
+component Card inherits Rectangle {
+    in property <string> title;
+    background: white;
+    border-color: #dce5e9;
+    border-width: 1px;
+    VerticalLayout {
+        padding: 20px; spacing: 12px;
+        Text { text: root.title; font-size: 17px; font-weight: 650; color: #142c37; }
+        @children
+    }
+}
+
+component Row inherits HorizontalLayout {
+    in property <string> label;
+    spacing: 12px;
+    Text { text: root.label; vertical-alignment: center; color: #142c37; wrap: word-wrap; horizontal-stretch: 1; }
+    @children
+}
+
+component Heading inherits VerticalLayout {
+    in property <string> title;
+    in property <string> note;
+    spacing: 6px;
+    Text { text: root.title; font-size: 29px; font-weight: 700; color: #142c37; }
+    Note { text: root.note; }
+}
+
+export component SettingsWindow inherits Window {
+    init => { Palette.color-scheme = ColorScheme.light; }
+    title: "粵鍵 YueKey";
+    icon: @image-url("../../../desktop/icons/yuekey-64.png");
+    preferred-width: 960px; preferred-height: 700px;
+    min-width: 860px; min-height: 620px;
+    default-font-size: 14px;
+    default-font-family: root.windows ? "Microsoft JhengHei" : "Noto Sans CJK HK";
+    background: #f3f6f8;
+    in-out property <Preferences> prefs;
+    in-out property <int> page;
+    in-out property <string> practice;
+    in property <string> version;
+    in property <bool> busy;
+    in property <bool> failed;
+    in property <string> message: "準備就緒 · Ready";
+    in property <string> hint;
+    in property <bool> typing-ready;
+    in property <bool> speech-ready;
+    in property <string> folder;
+    in property <[string]> microphones;
+    in property <bool> windows;
+    in property <bool> fcitx;
+    callback perform(Action);
+    public function navigate(index: int) { root.page = index; scroll.content-y = 0px; }
+
+    HorizontalLayout {
+        Rectangle {
+            width: 208px; background: #102f37;
+            VerticalLayout {
+                padding: 10px; padding-top: 28px; padding-bottom: 24px;
+                VerticalLayout {
+                    padding-left: 14px; padding-bottom: 24px; spacing: 8px;
+                    HorizontalLayout {
+                        alignment: start;
+                        Image { width: 64px; height: 64px; source: @image-url("../../../desktop/icons/yuekey.png"); }
+                    }
+                    Text { text: "YueKey"; color: white; font-size: 28px; font-weight: 700; }
+                    Text { text: "打字 · 講嘢 · 隨你"; color: #c2d5dc; }
+                }
+                for item[i] in ["總覽  Overview", "輸入  Typing", "語音  Voice", "進階  Advanced"]: Command {
+                    nav: true; text: item; selected: root.page == i;
+                    activated => { root.navigate(i); }
+                }
+                Rectangle { vertical-stretch: 1; }
+                VerticalLayout {
+                    padding-left: 14px; spacing: 12px;
+                    Text { text: "本機辨識 · Local processing\nCPU only"; color: #c2d5dc; font-size: 12px; }
+                    Text { text: "YueKey " + root.version; color: #90adb7; font-size: 12px; }
+                }
+            }
+        }
+        VerticalLayout {
+            scroll := ScrollView {
+                horizontal-scrollbar-policy: always-off;
+                content-width: self.visible-width;
+                VerticalLayout {
+                    padding: 28px; spacing: 16px; alignment: start;
+                    if root.page == 0: VerticalLayout {
+                        spacing: 16px;
+                        Heading { title: "每一句，都順手。"; note: "Make every word feel natural.\n速成輸入與廣東話語音，在這裡準備就緒。"; }
+                        Card {
+                            title: "速成輸入 · Quick typing";
+                            Text { color: #007d75; font-size: 18px; font-weight: 600;
+                                text: root.typing-ready ? "已就緒 · Ready to type" : "尚未設定 · Set up typing"; }
+                            Note { text: "保留現有設定及學習資料，再套用港式速成。\nSet up typing with your existing preferences and learned words preserved."; }
+                            HorizontalLayout { alignment: start;
+                                Command { text: "設定速成 · Set up typing"; primary: true; enabled: !root.busy; activated => {root.perform(Action.setup);} }
+                            }
+                        }
+                        Card {
+                            title: "試打一句 · Try it out";
+                            HorizontalLayout {
+                                alignment: start; spacing: 10px;
+                                for example in ["hi1  →  我", "zb1  →  ，", "zd1  →  。"]: Rectangle {
+                                    background: #e6f4f0;
+                                    HorizontalLayout { padding: 10px; Text { text: example; font-size: 16px; color: #007d75; } }
+                                }
+                            }
+                            Note { text: root.windows ? "Win + Space 選小狼毫，即可使用港式速成。\nSelect Weasel with Win + Space to start typing." :
+                            (root.fcitx ? "在輸入法選單選 Rime，即可使用港式速成。\nSelect Rime in the input method menu to start typing." :
+                            "Super + Space 選「中文（Rime）」，即可使用港式速成。\nSelect Chinese (Rime) with Super + Space to start typing."); }
+                            LineEdit { text <=> root.practice; height: 40px; accessible-label: "試打一句 · Try it out"; }
+                        }
+                        Card { title: "廣東話語音 · Cantonese voice";
+                            HorizontalLayout { alignment: start; Command { text: "語音設定 · Voice settings"; activated => {root.navigate(2);} } }
+                        }
+                    }
+                    if root.page == 1: VerticalLayout {
+                        spacing: 16px;
+                        Heading { title: "輸入設定 · Typing"; note: "調整候選字與選字習慣。\nMake the candidate list work the way you do."; }
+                        Card {
+                            title: "候選字 · Candidates";
+                            CheckBox { text: "橫排候選字 · Horizontal candidates"; checked <=> root.prefs.horizontal; enabled: !root.busy; }
+                            Row { label: "每頁候選字 · Candidates per page"; SpinBox { minimum: 1; maximum: 9; value <=> root.prefs.page-size; width: 220px; enabled: !root.busy; accessible-label: parent.label; } }
+                            Row { label: "字體大小 · Font size (pt)"; SpinBox { minimum: 10; maximum: 36; value <=> root.prefs.font-size; width: 220px; enabled: !root.busy; accessible-label: parent.label; } }
+                            Row { label: "外觀 · Appearance"; ComboBox { model: ["淺色 · Light","深色 · Dark"]; current-index <=> root.prefs.theme; width: 220px; enabled: !root.busy; accessible-label: parent.label; } }
+                            CheckBox { text: "輸入時顯示候選字 · Show candidates while typing"; checked <=> root.prefs.show-candidates; enabled: !root.busy; }
+                            Note { text: "關閉後，按空白鍵展開候選字。\nWhen off, press Space to open candidates."; }
+                        }
+                        Card {
+                            title: "輸入習慣 · Typing";
+                            CheckBox { text: "學習選字次序 · Learn candidate choices"; checked <=> root.prefs.learning; enabled: !root.busy; }
+                            CheckBox { text: "顯示關聯字 · Suggest word continuations"; checked <=> root.prefs.prediction; enabled: !root.busy; }
+                            Note { text: "關聯字會先預覽，按數字或空白鍵確認，Esc 或新碼取消。\nConfirm suggestions with a number or Space. Esc or new input dismisses them."; }
+                            CheckBox { text: "半形標點 · ASCII punctuation"; checked <=> root.prefs.ascii-punctuation; enabled: !root.busy; }
+                            Row { label: "中英切換鍵 · Chinese / English key"; ComboBox { model: ["左 Shift · Left Shift","右 Shift · Right Shift","左 Ctrl · Left Ctrl","停用 · Disabled"]; current-index <=> root.prefs.switch-key; width: 220px; enabled: !root.busy; accessible-label: parent.label; } }
+                        }
+                    }
+                    if root.page == 2: VerticalLayout {
+                        spacing: 16px;
+                        Heading { title: "講出你想打嘅字。"; note: "Cantonese dictation, on your computer.\n純 CPU 運行，模型準備好後可離線使用。"; }
+                        Card {
+                            title: "啟用廣東話語音 · Enable Cantonese voice";
+                            Text { color: #007d75; font-size: 18px; font-weight: 600; text: root.prefs.dictation-enabled ? "已啟用 · Enabled" : root.speech-ready ? "已就緒 · Ready" : "準備語音模型 · Prepare speech models"; }
+                            Note { text: root.windows ? "首次使用需下載約 302 MB 模型，聲音只於本機處理。\nFirst use downloads about 302 MB. Audio is processed locally." : "語音模型隨安裝包提供，聲音只於本機處理。\nThe installer includes the models. Audio is processed locally."; }
+                            if root.hint != "": Note { text: root.hint; }
+                            HorizontalLayout { alignment: start;
+                                Command { text: root.prefs.dictation-enabled ? "停用語音輸入 · Disable dictation" : "啟用語音輸入 · Enable dictation"; primary: true; enabled: !root.busy; activated => {root.perform(Action.toggle-voice);} }
+                            }
+                        }
+                        Card {
+                            title: "收音與快捷鍵 · Microphone and shortcut";
+                            Row { label: "連按兩次 · Double-tap key"; ComboBox { model: ["左 Ctrl · Left Ctrl","右 Ctrl · Right Ctrl"]; current-index <=> root.prefs.dictation-key; width: 220px; enabled: !root.busy; accessible-label: parent.label; } }
+                            Row { label: "麥克風 · Microphone"; ComboBox { model: root.microphones; current-index <=> root.prefs.microphone; width: 275px; enabled: !root.busy; accessible-label: parent.label; } }
+                            HorizontalLayout { alignment: start;
+                                Command { text: "重新整理麥克風 · Refresh microphones"; enabled: !root.busy; activated => {root.perform(Action.refresh);} }
+                            }
+                            CheckBox { text: "自動標點 · Automatic punctuation"; checked <=> root.prefs.dictation-punctuation; enabled: !root.busy; }
+                            Note { text: "Ctrl × 2 開始或停止，Esc 取消。\nDouble Ctrl starts or stops dictation. Esc cancels.\n如左 Ctrl 用作中英切換，語音輸入會使用右 Ctrl。\nIf Left Ctrl switches language, dictation uses Right Ctrl."; }
+                        }
+                    }
+                    if root.page == 3: VerticalLayout {
+                        spacing: 16px;
+                        Heading { title: "資料與支援 · Data & support"; note: "管理本機資料與安裝狀態。\nYour preferences, backups and support options."; }
+                        Card { title: "輸入資料夾 · Typing folder";
+                            Note { text: root.folder; wrap: char-wrap; }
+                            HorizontalLayout { alignment: start; Command { text: "開啟資料夾 · Open folder"; enabled: !root.busy; activated => {root.perform(Action.open-folder);} } }
+                        }
+                        Card { title: "學習與移除 · Learning and removal";
+                            Note { text: "重設學習前，請先停止輸入法。原有資料會先備份。\nStop the input method before resetting learning. Existing data is backed up."; }
+                            HorizontalLayout { alignment: start; Command { text: "備份並重設學習 · Back up / Reset learning"; enabled: !root.busy; activated => {root.perform(Action.reset-learning);} } }
+                            Note { text: "移除速成方案會保留學習資料及輸入法引擎。\nRemoving YueKey typing keeps learned words and the input-method engine."; }
+                            HorizontalLayout { alignment: start; Command { text: "移除速成方案 · Remove YueKey typing"; enabled: !root.busy; activated => {root.perform(Action.remove);} } }
+                        }
+                        Card { title: "粵鍵 YueKey  " + root.version;
+                            Note { text: "速成 · 標點 · 廣東話語音\nQuick typing · Punctuation · Cantonese voice\n原創程式採 MIT 授權，其他元件保留各自授權。\nOriginal code is MIT licensed. Other components retain their own licenses."; }
+                            HorizontalLayout { alignment: start; Command { text: "安裝指南 · Installation guide"; enabled: !root.busy; activated => {root.perform(Action.open-guide);} } }
+                            AboutSlint {}
+                        }
+                    }
+                }
+            }
+            Rectangle {
+                height: 76px; background: white; border-color: #dce5e9; border-width: 1px;
+                HorizontalLayout {
+                    padding-left: 28px; padding-right: 28px; padding-top: 17px; padding-bottom: 17px; spacing: 12px;
+                    ScrollView { horizontal-scrollbar-policy: always-off; content-width: self.visible-width;
+                        VerticalLayout { padding-top: 8px; padding-bottom: 8px;
+                            Note { text: root.message; color: root.failed ? #a32030 : #526773; wrap: char-wrap; }
+                        }
+                    }
+                    if root.busy: ProgressIndicator { indeterminate: true; width: 64px; }
+                    Command { text: "儲存並套用 · Save changes"; enabled: !root.busy; primary: true; horizontal-stretch: 0; activated => { root.perform(Action.apply); } }
+                }
+            }
+        }
+    }
+}

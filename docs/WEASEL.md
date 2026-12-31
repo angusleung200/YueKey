@@ -24,11 +24,11 @@ Windows EXE 及 ZIP 已包含未經修改的官方小狼毫 0.17.4 安裝檔，�
 
 The package builder verifies the binary hash before bundling. Setup verifies it
 again before running the official installer with `/S /T` (silent, Traditional
-Chinese). Only the engine installer requests administrator privileges. YueKey
+Chinese). The engine installer and shared keyboard-icon component request administrator privileges. YueKey
 configures and deploys the typing profile for the original current user, and adds
 the installed input profile without replacing the user's default keyboard.
 
-建置及安裝時都會核對安裝檔 SHA-256。只有引擎安裝會要求管理員權限；速成設定
+建置及安裝時都會核對安裝檔 SHA-256。引擎安裝及共用鍵盤圖示元件會要求管理員權限；速成設定
 及部署由原本的使用者執行，並保留預設鍵盤。
 
 Existing compatible Weasel installations (0.17.4 or newer) are reused. Older or

@@ -1,11 +1,27 @@
-# Code review — YueKey 0.3.0
+# 驗證範圍 · Validation scope
+
+目前原始碼使用 Rust 及 Slint。以下歷史紀錄保留舊 Python、GTK 及 PyInstaller 版本的指令、數據及 CI 連結，不能作為本次遷移的通過證據。舊指令只供重現歷史版本，不適用於目前 checkout。
+
+The current source uses Rust and Slint. The historic records below retain commands, measurements, and CI links for earlier Python, GTK, and PyInstaller versions. They are not evidence that the migration passed. Historic commands apply to their original revisions.
+
+現行測試指令見[開發指南](DEVELOPING.md)，測試定義見 [CI 工作流程](../.github/workflows/ci.yml)。`make test` 包含 Rust、librime、原生語音、C++、D-Bus 及 Slint 圖片檢查。CI 另定義安裝、修復及移除測試。這些是預定檢查範圍，沒有在本文新增任何執行結果。
+
+See the [development guide](DEVELOPING.md) for current commands and the [CI workflow](../.github/workflows/ci.yml) for configured checks. `make test` includes Rust, librime, native speech, C++, D-Bus, and Slint captures. CI also defines installation, repair, and removal checks. These describe configured coverage. This document adds no new execution results.
+
+完整 GNOME 及 KDE Wayland 桌面、實機麥克風、Windows 應用程式欄位及不同音訊驅動仍須實際驗證。Xvfb、公開 WAV 及 UI Automation 測試不能代替所有使用情境。Windows x86 的 WOW64 測試不能證明完整 32 位元 Windows 安裝相容。
+
+Full GNOME and KDE Wayland sessions, physical microphones, Windows application fields, and audio drivers still need hands-on validation. Xvfb, public WAV, and UI Automation checks do not establish every use case. WOW64 checks do not validate a complete 32-bit Windows installation.
+
+## 歷史紀錄 · Historic record
+
+## Code review — YueKey 0.3.0
 
 Reviewed on 2026-09-13: installation/removal, Windows keyboard and focus handling,
 speech capture/result ownership, shared Rime configuration, Linux dictation
 bridge, and package/release automation. This is a focused correctness review;
 it does not certify every desktop application or audio driver.
 
-## Findings fixed
+### Findings fixed
 
 | Priority | Finding and consequence | Fix and regression evidence |
 |---|---|---|
@@ -18,7 +34,7 @@ runtime dependency produces a retryable error instead of leaving the button
 disabled. The Linux worker now waits for both capture and decoding to finish
 before accepting another recording.
 
-## Installer and release changes
+### Installer and release changes
 
 - Windows setup EXE installs per user, adds a Start Menu shortcut and registers
   an uninstaller. A stable application ID supports subsequent updates.
@@ -34,7 +50,7 @@ before accepting another recording.
 - The release requires five DEBs, setup EXE, portable ZIP and corresponding
   source before generating checksums and publishing.
 
-## Validation and remaining limits
+### Validation and remaining limits
 
 Local Ubuntu build and regression checks are recorded in
 [compatibility.md](compatibility.md). Both platform jobs passed in [run 34741463809](https://github.com/angusleung-armitage/YueKey/actions/runs/34741463809),

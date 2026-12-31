@@ -1,0 +1,14 @@
+[package]
+name = "yuekey-core"
+version = "0.6.9"
+edition = "2024"
+license = "MIT"
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml_ng = "0.10"
+sha2 = "0.10"
+tempfile = "3"
+toml = "1"

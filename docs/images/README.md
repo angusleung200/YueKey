@@ -1,4 +1,10 @@
-# YueKey README artwork
+# YueKey 圖片紀錄 · Image record
+
+`slint-overview.png` and `slint-typing.png` show the shared Rust/Slint interface. The older GTK and Windows captures documented below are historic and do not show the current UI.
+
+`slint-overview.png` 及 `slint-typing.png` 顯示共用 Rust/Slint 介面。下方 GTK 及舊 Windows 截圖保留作歷史紀錄，不代表目前介面。
+
+## Historic README artwork
 
 Generated with Codex's built-in image-generation tool on 2026-09-13. These are product illustrations, not application screenshots. They are original YueKey project artwork covered by the root license. English and Traditional Chinese labels were visually checked; usage examples match the fresh-profile input tests.
 
@@ -33,7 +39,7 @@ and UI are MIT-licensed; the title bar is rendered by Windows.
 `yuekey-icon.png` is the final generated master, using Traditional Chinese
 **粵** (U+7CB5), an ivory glyph, a jade speech-key silhouette and an opaque deep
 teal tile. Generated with the **built-in image_gen tool**, then exported without
-artwork changes to PNG and ICO sizes by `tools/export_icon.py`. The original
+artwork changes to PNG and ICO sizes by the historic `tools/export_icon.py`. Current exports use `cargo xtask export-icon`. The original
 Y draft and simplified-character drafts are not used in the app.
 
 A typeset Noto Sans CJK HK Bold rendering of 粵 was used as a glyph reference to

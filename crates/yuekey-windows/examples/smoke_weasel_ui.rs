@@ -1,0 +1,395 @@
+//! Pinned Weasel named-pipe test sessions do not inject typing into applications.
+#[cfg(windows)]
+mod common;
+#[cfg(windows)]
+mod implementation {
+    use anyhow::{Context, Result, ensure};
+    use std::{
+        collections::BTreeMap,
+        os::windows::process::CommandExt,
+        path::Path,
+        process::{Child, Command, Stdio},
+        time::{Duration, Instant},
+    };
+    use windows_sys::Win32::{
+        Foundation::*,
+        Storage::FileSystem::*,
+        System::{Pipes::*, WindowsProgramming::GetUserNameW},
+        UI::WindowsAndMessaging::*,
+    };
+    use yuekey_windows::{
+        native::{self, WindowsSystem, wide},
+        setup,
+        weasel::{self, Installation},
+    };
+    type Response = BTreeMap<String, String>;
+    pub struct Client {
+        handle: HANDLE,
+        session: u32,
+        pid: u32,
+    }
+    impl Client {
+        pub fn new(kind: &str, expected_pid: u32) -> Result<Self> {
+            unsafe {
+                let mut username = [0u16; 256];
+                let mut length = username.len() as u32;
+                ensure!(
+                    GetUserNameW(username.as_mut_ptr(), &mut length) != 0,
+                    "Cannot determine CI username"
+                );
+                let length = username
+                    .iter()
+                    .position(|u| *u == 0)
+                    .unwrap_or(username.len());
+                let username = String::from_utf16(&username[..length])?;
+                let pipe = wide(format!(r"\\.\pipe\{username}\WeaselNamedPipe"));
+                let until = Instant::now() + Duration::from_secs(15);
+                let handle = loop {
+                    let handle = CreateFileW(
+                        pipe.as_ptr(),
+                        GENERIC_READ | GENERIC_WRITE,
+                        0,
+                        std::ptr::null(),
+                        OPEN_EXISTING,
+                        0,
+                        std::ptr::null_mut(),
+                    );
+                    if handle != INVALID_HANDLE_VALUE {
+                        let mut pid = 0;
+                        let known = GetNamedPipeServerProcessId(handle, &mut pid) != 0;
+                        if known && pid == expected_pid {
+                            break handle;
+                        }
+                        CloseHandle(handle);
+                    }
+                    ensure!(
+                        Instant::now() < until,
+                        "Weasel server {expected_pid} did not become ready"
+                    );
+                    std::thread::sleep(Duration::from_millis(100));
+                };
+                let mut client = Self {
+                    handle,
+                    session: 0,
+                    pid: expected_pid,
+                };
+                let mode = PIPE_READMODE_MESSAGE;
+                ensure!(
+                    SetNamedPipeHandleState(handle, &mode, std::ptr::null(), std::ptr::null()) != 0,
+                    "Cannot select Weasel pipe message mode"
+                );
+                let(session,response)=client.send(2,0,&format!("action=session\nsession.client_app=yuekey-ci.exe\nsession.client_type={kind}\n.\n"))?;
+                client.session = session;
+                ensure!(
+                    session != 0
+                        && response
+                            .get("status.schema_id")
+                            .is_some_and(|s| s == "quick_hk"),
+                    "YueKey schema is not selected: {response:?}"
+                );
+                ensure!(
+                    response
+                        .get("config.inline_preedit")
+                        .is_some_and(|s| s == "1"),
+                    "Inline preedit is disabled"
+                );
+                client.send(6, 0, "")?;
+                client.send(8, (22 << 24) | (160 << 12) | 180, "")?;
+                Ok(client)
+            }
+        }
+        fn send(&self, command: u32, value: u32, body: &str) -> Result<(u32, Response)> {
+            unsafe {
+                let mut request = Vec::new();
+                for n in [0x8000 + command, value, self.session] {
+                    request.extend_from_slice(&n.to_le_bytes());
+                }
+                if !body.is_empty() {
+                    request.extend(wide(body).into_iter().flat_map(u16::to_le_bytes));
+                    ensure!(request.len() <= 65536, "Oversized Weasel test request");
+                    request.resize(65536, 0);
+                }
+                let mut count = 0;
+                ensure!(
+                    WriteFile(
+                        self.handle,
+                        request.as_ptr(),
+                        request.len() as u32,
+                        &mut count,
+                        std::ptr::null_mut()
+                    ) != 0
+                        && count as usize == request.len(),
+                    "Cannot send Weasel command {command}"
+                );
+                ensure!(
+                    FlushFileBuffers(self.handle) != 0,
+                    "Cannot flush Weasel command"
+                );
+                let until = Instant::now() + Duration::from_secs(15);
+                loop {
+                    let mut available = 0;
+                    ensure!(
+                        PeekNamedPipe(
+                            self.handle,
+                            std::ptr::null_mut(),
+                            0,
+                            std::ptr::null_mut(),
+                            &mut available,
+                            std::ptr::null_mut()
+                        ) != 0,
+                        "Waiting for Weasel command {command}, session {}, server {} failed: {}",
+                        self.session,
+                        self.pid,
+                        std::io::Error::last_os_error()
+                    );
+                    if available > 0 {
+                        break;
+                    }
+                    ensure!(
+                        Instant::now() < until,
+                        "Weasel did not answer isolated session"
+                    );
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+                let mut result = 0u32;
+                let mut text = String::new();
+                if ReadFile(
+                    self.handle,
+                    (&mut result as *mut u32).cast(),
+                    4,
+                    &mut count,
+                    std::ptr::null_mut(),
+                ) == 0
+                {
+                    ensure!(
+                        GetLastError() == ERROR_MORE_DATA,
+                        "Cannot read Weasel response"
+                    );
+                    let mut bytes = vec![0u8; 65536];
+                    ensure!(
+                        ReadFile(
+                            self.handle,
+                            bytes.as_mut_ptr(),
+                            bytes.len() as u32,
+                            &mut count,
+                            std::ptr::null_mut()
+                        ) != 0,
+                        "Cannot read Weasel response body"
+                    );
+                    bytes.truncate(count as usize);
+                    ensure!(bytes.len() % 2 == 0, "Invalid Weasel UTF-16 response");
+                    let units = bytes
+                        .chunks_exact(2)
+                        .map(|b| u16::from_le_bytes([b[0], b[1]]))
+                        .take_while(|u| *u != 0)
+                        .collect::<Vec<_>>();
+                    text = String::from_utf16(&units)?;
+                }
+                let response = text
+                    .lines()
+                    .filter_map(|line| line.split_once('=').map(|(k, v)| (k.into(), v.into())))
+                    .collect();
+                Ok((result, response))
+            }
+        }
+        fn key(&self, value: u32) -> Result<Response> {
+            Ok(self.send(4, value, "")?.1)
+        }
+        fn letter(&self, value: char) -> Result<Response> {
+            self.key(value as u32)
+        }
+    }
+    impl Drop for Client {
+        fn drop(&mut self) {
+            if self.session != 0 {
+                let _ = self.send(3, 0, "");
+            }
+            unsafe {
+                CloseHandle(self.handle);
+            }
+        }
+    }
+    unsafe extern "system" fn visit(hwnd: HWND, data: LPARAM) -> i32 {
+        unsafe {
+            let (pid, found) = &mut *(data as *mut (u32, Vec<(i64, usize, i32, i32)>));
+            let mut owner = 0;
+            GetWindowThreadProcessId(hwnd, &mut owner);
+            let mut rect = std::mem::zeroed();
+            if owner == *pid && IsWindowVisible(hwnd) != 0 && GetWindowRect(hwnd, &mut rect) != 0 {
+                let width = rect.right - rect.left;
+                let height = rect.bottom - rect.top;
+                if width > 50 && height > 30 {
+                    found.push((width as i64 * height as i64, hwnd as usize, width, height));
+                }
+            }
+            1
+        }
+    }
+    fn candidate_window(pid: u32) -> Result<(HWND, i32, i32)> {
+        let until = Instant::now() + Duration::from_secs(5);
+        let mut state: (u32, Vec<(i64, usize, i32, i32)>) = (pid, Vec::new());
+        while state.1.is_empty() && Instant::now() < until {
+            unsafe {
+                EnumWindows(
+                    Some(visit),
+                    (&mut state as *mut (u32, Vec<(i64, usize, i32, i32)>)) as isize,
+                );
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        let (_, hwnd, width, height) = state
+            .1
+            .into_iter()
+            .max_by_key(|x| x.0)
+            .context("Installed Weasel did not show candidate window")?;
+        Ok((hwnd as HWND, width, height))
+    }
+    struct Server(Child);
+    impl Drop for Server {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+    pub fn exercise(engine: &Installation, directory: &Path, output: &Path) -> Result<()> {
+        super::common::guard()?;
+        std::fs::create_dir_all(output)?;
+        let original = yuekey_core::Settings::load(&yuekey_core::settings_path())?;
+        unsafe {
+            for name in ["yuekey-hk.ico", "yuekey-en.ico"] {
+                for size in [16, 32, 48] {
+                    let icon = LoadImageW(
+                        std::ptr::null_mut(),
+                        wide(directory.join("icons").join(name)).as_ptr(),
+                        IMAGE_ICON,
+                        size,
+                        size,
+                        LR_LOADFROMFILE,
+                    );
+                    ensure!(!icon.is_null(), "Windows could not load {name} at {size}px");
+                    DestroyIcon(icon);
+                }
+            }
+        }
+        let result = (|| -> Result<serde_json::Value> {
+            let mut results = Vec::new();
+            for horizontal in [true, false, true] {
+                let settings = yuekey_core::Settings {
+                    horizontal,
+                    page_size: 9,
+                    show_candidates: true,
+                    prediction: true,
+                    ..original.clone()
+                };
+                setup::apply_settings(directory, &settings)?;
+                weasel::deploy(&WindowsSystem, engine, directory, true)?;
+                let server = Server(
+                    Command::new(engine.root.join("WeaselServer.exe"))
+                        .current_dir(&engine.root)
+                        .stdin(Stdio::null())
+                        .stdout(Stdio::null())
+                        .stderr(Stdio::null())
+                        .creation_flags(0x08000000)
+                        .spawn()?,
+                );
+                let client = Client::new("tsf", server.0.id())?;
+                client.letter('h')?;
+                let typed = client.letter('i')?;
+                ensure!(
+                    typed.get("ctx.preedit").is_some_and(|s| s == "竹戈"),
+                    "Wrong code preedit: {typed:?}"
+                );
+                let predicted = client.letter('1')?;
+                ensure!(
+                    predicted.get("commit").is_some_and(|s| s == "我")
+                        && predicted.get("status.composing").is_some_and(|s| s == "1")
+                        && predicted.get("ctx.preedit").is_none_or(String::is_empty)
+                        && predicted.get("ctx.cand").is_some_and(|s| !s.is_empty()),
+                    "Continuation did not remain list-only: {predicted:?}"
+                );
+                let moved = client.key(0xff53)?;
+                ensure!(
+                    moved.get("ctx.preedit").is_none_or(String::is_empty)
+                        && moved.get("commit").is_none_or(String::is_empty),
+                    "Highlight movement entered text"
+                );
+                let cancelled = client.key(0xff1b)?;
+                ensure!(
+                    cancelled.get("commit").is_none_or(String::is_empty)
+                        && cancelled.get("status.composing").is_some_and(|s| s == "0"),
+                    "Escape did not cancel continuation"
+                );
+                client.letter('h')?;
+                client.letter('i')?;
+                client.letter('1')?;
+                let accepted = client.letter('1')?;
+                ensure!(
+                    accepted.get("commit").is_some_and(|s| s == "同")
+                        && accepted.get("status.composing").is_some_and(|s| s == "0"),
+                    "Continuation acceptance failed: {accepted:?}"
+                );
+                client.letter('h')?;
+                client.letter('i')?;
+                client.letter('1')?;
+                ensure!(
+                    client
+                        .letter('v')?
+                        .get("commit")
+                        .is_none_or(String::is_empty),
+                    "New code committed continuation"
+                );
+                client.key(0xff1b)?;
+                drop(client);
+                let client = Client::new("ime", server.0.id())?;
+                client.letter('h')?;
+                client.letter('i')?;
+                let (hwnd, width, height) = candidate_window(server.0.id())?;
+                ensure!(
+                    (width > height) == horizontal,
+                    "Candidate orientation mismatch: horizontal={horizontal}, {width}x{height}"
+                );
+                native::visual::capture_window(
+                    hwnd,
+                    &output.join(format!("candidates-{}.bmp", results.len())),
+                    Some(server.0.id()),
+                )?;
+                client.key(0xff1b)?;
+                drop(client);
+                results.push(serde_json::json!({"horizontal":horizontal,"width":width,"height":height,"preedit":predicted.get("ctx.preedit")}));
+            }
+            Ok(serde_json::json!(results))
+        })();
+        let restored = setup::apply_settings(directory, &original)
+            .and_then(|()| weasel::deploy(&WindowsSystem, engine, directory, true));
+        let result = result?;
+        restored?;
+        std::fs::write(
+            output.join("candidate-ui.json"),
+            serde_json::to_vec_pretty(&result)?,
+        )?;
+        Ok(())
+    }
+}
+fn main() -> anyhow::Result<()> {
+    #[cfg(windows)]
+    {
+        use anyhow::Context;
+        common::guard()?;
+        let output = std::path::PathBuf::from(
+            std::env::args_os()
+                .nth(1)
+                .context("Usage: smoke_weasel_ui OUTPUT")?,
+        );
+        let engine = yuekey_windows::weasel::detect(&yuekey_windows::native::WindowsSystem)?
+            .context("Weasel is not installed")?;
+        implementation::exercise(&engine, &yuekey_windows::native::rime_directory()?, &output)?;
+        println!(
+            "PASS installed Weasel candidates, list-only continuations, confirmation and cancellation"
+        );
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        anyhow::bail!("Requires a disposable Windows Actions runner")
+    }
+}

@@ -1,10 +1,26 @@
-# Compatibility and release checks
+# 驗證範圍 · Validation scope
+
+目前原始碼使用 Rust 及 Slint。以下歷史紀錄保留舊 Python、GTK 及 PyInstaller 版本的指令、數據及 CI 連結，不能作為本次遷移的通過證據。舊指令只供重現歷史版本，不適用於目前 checkout。
+
+The current source uses Rust and Slint. The historic records below retain commands, measurements, and CI links for earlier Python, GTK, and PyInstaller versions. They are not evidence that the migration passed. Historic commands apply to their original revisions.
+
+現行測試指令見[開發指南](DEVELOPING.md)，測試定義見 [CI 工作流程](../.github/workflows/ci.yml)。`make test` 包含 Rust、librime、原生語音、C++、D-Bus 及 Slint 圖片檢查。CI 另定義安裝、修復及移除測試。這些是預定檢查範圍，沒有在本文新增任何執行結果。
+
+See the [development guide](DEVELOPING.md) for current commands and the [CI workflow](../.github/workflows/ci.yml) for configured checks. `make test` includes Rust, librime, native speech, C++, D-Bus, and Slint captures. CI also defines installation, repair, and removal checks. These describe configured coverage. This document adds no new execution results.
+
+完整 GNOME 及 KDE Wayland 桌面、實機麥克風、Windows 應用程式欄位及不同音訊驅動仍須實際驗證。Xvfb、公開 WAV 及 UI Automation 測試不能代替所有使用情境。Windows x86 的 WOW64 測試不能證明完整 32 位元 Windows 安裝相容。
+
+Full GNOME and KDE Wayland sessions, physical microphones, Windows application fields, and audio drivers still need hands-on validation. Xvfb, public WAV, and UI Automation checks do not establish every use case. WOW64 checks do not validate a complete 32-bit Windows installation.
+
+## 歷史紀錄 · Historic record
+
+## Compatibility and release checks
 
 Target: Ubuntu 26.04 amd64 GNOME 50 / IBus and Kubuntu 26.04 amd64 KDE / Fcitx5.
 Wayland sessions and their XWayland clients are in scope. Other Ubuntu releases,
 desktop versions and architectures are not certified.
 
-## Input behavior and data
+### Input behavior and data
 
 YueKey derives Quick codes from the first and last Cangjie letters. The source
 manifest in [data/sources.lock.json](../data/sources.lock.json) records the open
@@ -17,7 +33,7 @@ learning follow Rime and the selected open data. In explicit
 Space-to-open mode the hidden preedit may show Latin codes until candidates are
 revealed. Fonts and window details follow native GNOME/Fcitx renderers.
 
-## Automated checks
+### Automated checks
 
 `make test` covers generated code integrity/reproducibility, actual librime key
 sequences and learning, session-isolated predictions, staging/rollback, settings,
@@ -28,7 +44,7 @@ Ubuntu environment; a skipped engine suite is not a successful engine check.
 schema scoping, restore behavior, and settings changes using isolated mocks.
 These mocks cannot establish live GNOME compatibility.
 
-## Recorded local validation — 2026-09-12
+### Recorded local validation — 2026-09-12
 
 - **65 tests passed**, including 38 actual librime acceptance cases, GTK4/Xvfb,
   data integrity, settings and transactional deployment checks. No skipped tests
@@ -73,7 +89,7 @@ The GitHub Actions workflow performs the full build and these checks. Both
 Ubuntu and Windows jobs passed on 2026-09-13 in
 [run 34740387882](https://github.com/angusleung-armitage/YueKey/actions/runs/34740387882).
 
-## Live release matrix — must be recorded separately
+### Live release matrix — must be recorded separately
 
 The optional fifth package, CPU Cantonese dictation, was added on 2026-09-13.
 Its automated and isolated GNOME/GTK Wayland checks are recorded in
@@ -102,7 +118,7 @@ Package checks include installation into an isolated Ubuntu container, setup for
 both frontend profiles, repeated deployment, and uninstall with existing custom
 configuration. A graphical login is still needed to activate desktop input.
 
-## Windows automated validation — 2026-09-13
+### Windows automated validation — 2026-09-13
 
 On the GitHub Windows Server 2025 x64 runner, Python 3.12.10:
 
@@ -123,7 +139,7 @@ The Windows 11 target still needs real microphone and application tests, includi
 Weasel-active dictation in browsers, office applications and text editors.
 Windows 10, ARM64 and 32-bit companion builds are not validated. The 0.2/0.3 Windows builds did not include continuations; 0.4.0 adds them through Rime Lua.
 
-## YueKey 0.3.0 review and packaging — 2026-09-13
+### YueKey 0.3.0 review and packaging — 2026-09-13
 
 Local Ubuntu 26.04 container checks passed: **85 tests and 21 subtests**, both
 GNOME lifecycle suites, the native gesture test and isolated dictation bridge.
@@ -146,7 +162,7 @@ fixture recognition. The Ubuntu job, including all desktop package dependencies,
 also passed. No physical microphone was opened.
 
 
-## YueKey 0.4.0 platform parity — 2026-09-13
+### YueKey 0.4.0 platform parity — 2026-09-13
 
 See the [bilingual feature matrix and implementation record](platform-parity.md).
 Local Ubuntu 26.04 checks passed: 89 tests, 21 subtests and one Windows-only
@@ -172,7 +188,7 @@ second real-Rime run with changed page size, candidate visibility, learning,
 prediction, punctuation and language-switch preferences.
 
 
-## YueKey 0.4.1 microphone compatibility
+### YueKey 0.4.1 microphone compatibility
 
 WASAPI streams now request Windows shared-mode sample-rate conversion when
 capturing mono 16 kHz audio. This supports system mixers configured at 44.1/48 kHz
@@ -180,7 +196,7 @@ without requesting exclusive access. MME and other backends keep their normal
 stream settings. A regression check covers backend selection and conversion
 parameters; real microphone hardware checks remain necessary.
 
-## YueKey 0.5.0 all-in-one and architecture validation
+### YueKey 0.5.0 all-in-one and architecture validation
 
 Verified on 2026-09-13 at commit `1adac1a57759e87e4444e89fccc95a23ea289eb1`,
 [Actions run 34746384659](https://github.com/angusleung-armitage/YueKey/actions/runs/34746384659).
@@ -215,7 +231,7 @@ was tested under WOW64, not a complete 32-bit Windows installation. See
 [ARCHITECTURES.md](ARCHITECTURES.md) for the exact boundaries.
 
 
-## Windows integrated setup and desktop interface — 2026-09-13
+### Windows integrated setup and desktop interface — 2026-09-13
 
 At `477d139`, the Windows x64, x86 and ARM64 jobs passed in
 [run 34751815886](https://github.com/angusleung-armitage/YueKey/actions/runs/34751815886).

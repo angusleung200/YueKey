@@ -1,4 +1,4 @@
-.TH QUICK-HK 1 "September 2026" "YueKey 0.5.0"
+.TH QUICK-HK 1 "December 2026" "YueKey 0.6.9"
 .SH NAME
 quick-hk \- configure and deploy Cantonese Quick input
 .SH SYNOPSIS
@@ -14,7 +14,7 @@ Commands modify the invoking user's profile, without restarting input daemons.
 Stage and compile the scheme, then deploy with backups.
 .TP
 .B configure
-Open the settings window. Use --set KEY=VALUE to edit from the command line,
+Open the shared Rust/Slint settings window. Use --set KEY=VALUE to edit from the command line,
 --no-deploy with --set to save only, or --show to print preferences.
 .TP
 .B doctor
@@ -27,9 +27,10 @@ Restore unchanged managed files. Preserve user edits and learning databases.
 Back up and remove YueKey learning. Stop the selected frontend first.
 .TP
 .B dictation setup
-Download and verify SenseVoice Small Yue INT8, punctuation and VAD models;
-verify the bundled CPU runtime and models without downloading or recording audio.
-Source-only installations can prepare an isolated Python 3.12 runtime using uv.
+Verify bundled SenseVoice Small Yue INT8, punctuation and VAD models
+and the native CPU runtime without recording audio.
+Source installations download checksum-pinned models and native shared libraries.
+No Python runtime is needed.
 Run as the desktop user.
 .TP
 .B dictation status [--json]

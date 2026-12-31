@@ -38,9 +38,9 @@ Small, full-width and vertical forms are distinct Unicode characters and remain 
 
 ## 取碼與來源 · Mapping and references
 
-傳統倉頡 `ZXAA`–`ZXCY` 是三組各 25 個碼，對應 Big5 `A140`–`A1AC` 的 75 個位置。速成取首尾碼，例如 `ZXAF` → `ZF`。建置程式用 Python 的 CP950 編碼對應 Unicode，保留 `A145 → ‧`、`A14E → ﹑`。沒有使用會合併小形及直排符號的相容正規化。
+傳統倉頡 `ZXAA`–`ZXCY` 是三組各 25 個碼，對應 Big5 `A140`–`A1AC` 的 75 個位置。速成取首尾碼，例如 `ZXAF` → `ZF`。Rust 建置程式在 `xtask/src/data.rs` 保留明確 Unicode 對照表，沿用 CP950 對應，包括 `A145 → ‧`、`A14E → ﹑`。沒有使用會合併小形及直排符號的相容正規化。
 
-Traditional Cangjie ZXAA–ZXCY comprises three groups of 25 positions in Big5 A140–A1AC. Quick uses the first and last letters. The build decodes these positions with Python's CP950 codec, preserving small and vertical forms instead of applying compatibility normalization. The earlier libcangjie subset contained only 38 entries; ZXBB also incorrectly repeated the wavy low line instead of ╴.
+Traditional Cangjie ZXAA–ZXCY comprises three groups of 25 positions in Big5 A140–A1AC. Quick uses the first and last letters. The Rust build retains these CP950-derived positions as an explicit Unicode table in `xtask/src/data.rs`. It preserves small and vertical forms without compatibility normalization. The earlier libcangjie subset contained only 38 entries; ZXBB also incorrectly repeated the wavy low line instead of ╴.
 
 - [倉頡之友：輸入法作者發佈的傳統符號碼表 / Cangjie input-method publisher's symbol table](https://www.chinesecj.com/forum/forum.php?mod=viewthread&tid=247)
 - [Unicode：Microsoft CP950 → Unicode mapping](https://www.unicode.org/Public/MAPPINGS/VENDORS/MICSFT/WINDOWS/CP950.TXT)

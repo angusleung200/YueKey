@@ -10,7 +10,7 @@ YueKey provides native x64, x86 (32-bit) and ARM64 Windows builds: Cantonese Qui
 
 Check **Settings → System → About → System type** and choose `windows-x64`, `windows-x86` or `windows-arm64`. Filenames below use x64 as an example. Choose the ARM64 build on ARM64 Windows. Each architecture includes the CPU speech runtime.
 
-![Windows 安裝後的粵鍵總覽 · YueKey Overview after installation](images/windows-overview-v0.6.2.png)
+![Slint 總覽 · Slint Overview](images/slint-overview.png)
 
 ## 1. 免費下載 · Free download
 
@@ -25,9 +25,9 @@ Compare the installer's SHA-256 with `SHA256SUMS` in PowerShell:
 Get-FileHash .\YueKey-0.6.9-windows-x64-setup.exe -Algorithm SHA256
 ```
 
-亦提供 **`YueKey-0.6.9-windows-x64.zip`** 免安裝版本。解壓整個資料夾後開啟 `YueKey.exe`，保留旁邊的 `_internal` 資料夾。ZIP 與安裝版包含相同程式及 CPU 執行環境。
+亦提供 **`YueKey-0.6.9-windows-x64.zip`** 免安裝版本。解壓整個資料夾後開啟 `YueKey.exe`，保留所有 DLL、資料及 `yuekey-speech.exe`。ZIP 與安裝版包含相同程式及 CPU 執行環境。
 
-The optional **`YueKey-0.6.9-windows-x64.zip`** is a portable edition. Extract the entire folder, keep `_internal` beside `YueKey.exe`, and open the executable. Both editions include the same application and CPU runtime.
+The optional **`YueKey-0.6.9-windows-x64.zip`** is a portable edition. Extract the entire folder, keep all DLLs, data, and `yuekey-speech.exe` beside `YueKey.exe`, and open the executable. Both editions include the same application and CPU runtime.
 
 此版本未有 Windows 程式碼簽署憑證，系統可能顯示發行者未經驗證。請只使用本專案 Release 的檔案及檢查碼。
 
@@ -84,13 +84,13 @@ To reset learning, exit Weasel from its tray menu, click **Back up / Reset learn
 
 ## 3. 廣東話語音 · Cantonese dictation
 
-在 **語音 Voice** 頁按 **啟用語音**。首次需要下載約 302 MB 的模型；每個檔案均會核對 SHA-256。Python 與 CPU 語音執行環境已包含在安裝檔及 ZIP，無需另裝 Python、GPU 驅動或語音雲端帳戶。模型下載後會在本機初始化，通過檢查才會顯示「Dictation ready」。
+在 **語音 Voice** 頁按 **啟用語音**。首次需要下載約 302 MB 的模型；每個檔案均會核對 SHA-256。Rust 語音程式及原生 CPU 函式庫已包含在安裝檔及 ZIP，無需 Python、GPU 驅動或語音雲端帳戶。模型下載後會在本機初始化，通過檢查才會顯示「Dictation ready」。
 
 WASAPI 麥克風會使用 Windows 共用模式自動轉換取樣率，毋須更改系統的 44.1／48 kHz 設定。
 
 WASAPI microphones use Windows shared-mode sample-rate conversion; the system can remain at 44.1/48 kHz.
 
-Choose **Voice → Enable voice**. First use downloads about 302 MB of models and verifies every SHA-256. Python and the CPU speech runtime are included in both downloads. No separate Python installation, GPU driver or speech cloud account is needed. The models are initialized locally before the app reports **Dictation ready**.
+Choose **Voice → Enable voice**. First use downloads about 302 MB of models and verifies every SHA-256. The Rust speech worker and native CPU libraries are included in both downloads. No Python, GPU driver, or speech cloud account is needed. The models are initialized locally before the app reports **Dictation ready**.
 
 ### SSL 憑證錯誤 · Certificate errors
 
@@ -150,18 +150,14 @@ When moving from the older ZIP edition, close it and install into a separate emp
 
 ## 從原始碼建置 · Build from source
 
-先在 Ubuntu 按[建置指南](INSTALL.md#build)產生字典，執行 `python3 tools/prepare_windows_data.py`，把 `build/windows-data` 複製到 Windows checkout 的相同位置。安裝官方 [Inno Setup 6.7 或更新版本](https://jrsoftware.org/isdl.php)，然後使用對應架構的 Windows Python 3.12（x64／x86／ARM64）執行：
+Windows 使用 Rust MSVC 工具鏈及共用 Slint 介面。字典先在 Linux 以 `cargo xtask windows-data` 準備，再複製 `build/windows-data` 至 Windows checkout。
 
-Generate the dictionary on Ubuntu using the [build guide](INSTALL.md#build), run `python3 tools/prepare_windows_data.py`, and copy `build/windows-data` to the same location in a Windows checkout. Install official [Inno Setup 6.7 or newer](https://jrsoftware.org/isdl.php). Use Python 3.12 matching the desired package architecture (x64, x86 or ARM64):
+Windows uses Rust MSVC and the shared Slint interface. Prepare the dictionary on Linux with `cargo xtask windows-data`, then copy `build/windows-data` to the Windows checkout.
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --require-hashes --only-binary=:all: -r desktop/windows/requirements.txt
-$env:PYTHONPATH = 'src'
-.\.venv\Scripts\python.exe -m pytest tests/test_windows.py tests/test_downloads.py -q
-.\.venv\Scripts\python.exe tools/package_windows.py
-```
+依照[開發指南](DEVELOPING.md#windows)建置對應架構的程式、執行 Rust 測試，並以原生 `xtask` 產生 EXE 及 ZIP。毋須 Python、pip 或 PyInstaller。
 
-建置會產生 setup EXE 及 ZIP。CI 在 Windows runner 檢查全新引擎安裝、自動部署、沿用引擎、修復、四頁介面、執行中程式保護、解除安裝及資料保留，並以安裝後的程式測試 Win32 介面及 CPU 模型。真實 Windows 11 麥克風及各應用程式的完整使用測試仍須持續收集，不能將 CI 通過視為所有應用程式已驗證。
+Follow the [development guide](DEVELOPING.md#windows) to build the target architecture, run Rust tests, and create the EXE and ZIP with native `xtask`. Python, pip, and PyInstaller are unnecessary.
 
-The build produces a setup EXE and ZIP. CI checks fresh engine installation, automatic deployment, engine reuse, repair, all four interface pages, running-app protection, removal and data preservation, then tests Win32 interfaces and CPU models through the installed executable. Real Windows 11 microphone and application compatibility testing remains ongoing; passing CI does not validate every application.
+CI 定義了安裝、修復、UI Automation、CPU 模型及移除測試。定義測試不代表這個版本已通過。完整桌面、實機麥克風及應用程式的驗證範圍見[相容性紀錄](compatibility.md)。
+
+CI defines installation, repair, UI Automation, CPU model, and removal checks. A configured check is not a passing result for this revision. See the [compatibility record](compatibility.md) for desktop, microphone, and application coverage.

@@ -6,7 +6,7 @@ All three platforms share the Quick mappings, Cantonese continuation data and sp
 
 | 功能 · Feature | GNOME / IBus | KDE / Fcitx5 | Windows / Weasel |
 |---|---|---|---|
-| 總覽／輸入／語音／進階四頁介面 · Four-page settings layout | GTK | GTK | Windows companion |
+| 總覽／輸入／語音／進階四頁介面 · Four-page settings layout | Rust + Slint | Rust + Slint | Rust + Slint |
 | 港式速成、香港用字 · Quick and HK characters | ✓ | ✓ | ✓ |
 | 預設及唯一方案，毋須 F4 · Quick by default, no F4 selection | ✓ | ✓ | ✓ |
 | `zb1` → `，`, `zd1` → `。` | ✓ | ✓ | ✓ |
@@ -26,9 +26,9 @@ All three platforms share the Quick mappings, Cantonese continuation data and sp
 | CPU 架構 · Architectures | amd64 / arm64 | amd64 / arm64 | x64 / x86 / arm64 |
 | 語音模型 · Speech models | Bundled | Bundled | Download on first setup |
 
-0.6.7 起，三個平台使用相同的深綠導覽列、四頁版面、卡片及儲存按鈕；共用配色和頁面標題定義。原生視窗邊框、控制項與平台啟用步驟按系統處理。
+Rust 遷移讓三個平台共用 Slint 深綠導覽列、四頁版面、卡片及儲存按鈕；共用配色和頁面標題定義。原生視窗邊框、控制項與平台啟用步驟按系統處理。
 
-Since 0.6.7, all platforms use the same sidebar, four-page layout, cards and Save changes action, sharing palette and page-title definitions. Native window borders, controls and activation steps follow the platform.
+The Rust migration uses one Slint definition for the sidebar, four-page layout, cards and Save changes action, sharing palette and page-title definitions. Native window borders, controls and activation steps follow the platform.
 
 設定介面：Linux 執行 `quick-hk configure`；Windows 開啟 YueKey 的 Typing／Voice 分頁。兩者共用全部 13 項偏好：橫排、每頁字數、字體大小、候選字顯示、主題、學習、關聯字、半形標點、中英切換鍵、語音啟用、語音快捷鍵、麥克風及自動標點。主題與按鍵選項使用相同中英名稱。
 
@@ -60,15 +60,15 @@ Both settings windows offer **Refresh microphones**, preserve a disconnected mic
 
 兩個設定視窗均提供「重新整理麥克風」，保留暫未連接的裝置選擇，並說明左 Ctrl 衝突時改用右 Ctrl。「儲存並套用」與「備份並重設學習」名稱亦一致。
 
-![Windows typing settings with shared menu labels](images/windows-typing-v0.6.2.png)
+![Shared Slint typing settings](images/slint-typing.png)
 
 The Rime scheme menu uses the same three switches: **中文 / English**, **關聯字關 / 關聯字開**, and **。， / .,**. System tray and desktop input-source menus belong to IBus, Fcitx5 or Weasel and include their own deployment, exit and system-settings commands; those menus are not identical across operating systems.
 
 Rime 方案選單共用三個切換項：「中文／English」、「關聯字關／關聯字開」及「。，／.,」。系統匣及桌面輸入來源選單由 IBus、Fcitx5 或小狼毫提供，其部署、退出及系統設定指令會因平台而異。
 
-Linux 使用一頁設定及「儲存並套用」；Windows 使用分頁，並以語音按鈕即時啟用／停用。Linux 安裝檔內置模型，「驗證語音模型」只作檢查；Windows 首次啟用語音時下載模型。麥克風清單來自各系統的音訊裝置，名稱可以不同。
+Linux 及 Windows 共用四頁 Slint 設定及「儲存並套用」。Linux 安裝檔內置模型，「驗證語音模型」只作檢查；Windows 首次啟用語音時下載模型。麥克風清單來自各系統的音訊裝置，名稱可以不同。
 
-Linux uses a single settings page with Apply; Windows uses navigation pages and an immediate voice enable/disable button. Linux bundles the models and offers Verify speech models; Windows downloads models on first enable. Microphone names come from each system's audio devices and may differ.
+Linux and Windows share four Slint pages and Save changes. Linux bundles the models and offers Verify speech models; Windows downloads models on first enable. Microphone names come from each system's audio devices and may differ.
 
 設定與安裝均把 Rime 的可選方案設為港式速成；其他方案檔案及學習資料保留在磁碟。移除粵鍵方案時，未經後續修改的設定會由原有備份還原。
 
@@ -80,20 +80,20 @@ Rime configuration reference: [customizing the schema menu](https://github.com/r
 
 The Fcitx5 addon uses public Fcitx5 5.1.19 interfaces. It watches the active input context, secure-field capabilities and input activity on the Fcitx event loop. Only the owner of `org.quick_hk.Dictation` may configure it or submit a result. Focus, cursor, surrounding-text, input-method, capability and key changes invalidate the request. A result consumes its request before reset and commit; KDE uses neither a synthetic wake key nor the clipboard.
 
-The Python controller selects KDE from `XDG_CURRENT_DESKTOP` or accepts `--frontend fcitx5`. It shares the existing worker lifecycle, local models and session guards. Shared Linux service/autostart files keep one original backup and remain installed while either managed frontend needs them.
+The Rust controller selects KDE from `XDG_CURRENT_DESKTOP` or accepts `--frontend fcitx5`. It shares the existing worker lifecycle, local models and session guards. Shared Linux service/autostart files keep one original backup and remain installed while either managed frontend needs them.
 
 Fcitx5 continuations have empty composition text. IBus 1.6 hides candidate lists for empty compositions, so its schema enables panel preedit and its frontend disables inline preedit; radicals and pending text appear in the candidate panel. Both installed frontends are checked for an unchanged text field while suggestions are visible or highlighted, explicit selection, and cancellation. [IBus 1.6 display implementation](https://github.com/rime/ibus-rime/blob/1.6.0/rime_engine.c).
 
 Windows uses Rime Lua for continuations from the same pre-ranked TSV input as the Linux native predictor. Data loads in bounded shards; only public dictionary data is cached. No personal text is cached between input sessions. Weasel-specific style patches live in `quick_hk.windows.custom.yaml`, preserving other schemes' appearance. The Windows companion persists the shared settings model and identifies microphones by device and host-API name, resolving the current index immediately before capture.
 
-Weasel uses `style/preedit_type: composition` with inline preedit enabled for typed radicals; continuation segments have empty preedit and appear only in the candidate list. Candidate layout writes both `style/horizontal` and `style/layout/type`; the latter takes precedence in Weasel 0.17.4. CI exercises the installed server's TSF preedit responses and its shared candidate renderer in horizontal, vertical and horizontal layouts. List-only suggestions, highlight changes, acceptance, cancellation and new-code dismissal are checked without sending input to an application. [Weasel 0.17.4 display implementation](https://github.com/rime/weasel/blob/0.17.4/RimeWithWeasel/RimeWithWeasel.cpp).
+Weasel uses `style/preedit_type: composition` with inline preedit enabled for typed radicals; continuation segments have empty preedit and appear only in the candidate list. Candidate layout writes both `style/horizontal` and `style/layout/type`; the latter takes precedence in Weasel 0.17.4. CI is configured to exercise the installed server's TSF preedit responses and its shared candidate renderer in horizontal, vertical and horizontal layouts. List-only suggestions, highlight changes, acceptance, cancellation and new-code dismissal are defined as checks without sending input to an application. [Weasel 0.17.4 display implementation](https://github.com/rime/weasel/blob/0.17.4/RimeWithWeasel/RimeWithWeasel.cpp).
 
-Automated checks include actual Rime candidate selection and continuation cancellation, Fcitx5 D-Bus input contexts and secure-field flags, the production KDE controller with a deterministic audio worker, Windows upgrade/preservation contracts, real Windows file locking, installer startup/repair/removal and CPU recognition of a public Cantonese WAV. Tests do not open the user's microphone.
+Configured automated checks include actual Rime candidate selection and continuation cancellation, Fcitx5 D-Bus input contexts and secure-field flags, the production KDE controller with a deterministic audio worker, Windows upgrade/preservation contracts, real Windows file locking, installer startup/repair/removal and CPU recognition of a public Cantonese WAV. Tests do not open the user's microphone.
 
-The shared implementation covers the feature list above. This does not establish compatibility with every application: KDE XIM clients lack reliable secure-field information; Windows requires a supported UI Automation Edit/Document control at normal privilege. Hardware microphones, a full KDE Wayland session and the Windows 11 application matrix still require hands-on checks. See [compatibility.md](compatibility.md) and [dictation-validation.md](dictation-validation.md).
+The shared implementation provides the feature list above. Workflow definitions are not execution results for the Rust migration. This does not establish compatibility with every application: KDE XIM clients lack reliable secure-field information; Windows requires a supported UI Automation Edit/Document control at normal privilege. Hardware microphones, a full KDE Wayland session and the Windows 11 application matrix still require hands-on checks. See [compatibility.md](compatibility.md) and [dictation-validation.md](dictation-validation.md).
 
 上述功能已在程式及安裝流程提供；測試範圍不等同所有應用程式均已驗證。KDE 的 XIM 欄位及 Windows 無法識別／較高權限欄位不支援語音。真實麥克風、完整 KDE Wayland 桌面及 Windows 11 應用程式仍需實機檢查。
 
-API references: [Fcitx addon tutorial](https://fcitx-im.org/wiki/Develop_an_simple_input_method), [Fcitx5 5.1.19 source](https://github.com/fcitx/fcitx5/tree/5.1.19), [Weasel schema style loading](https://github.com/rime/weasel/blob/0.17.4/RimeWithWeasel/RimeWithWeasel.cpp), [Windows file sharing](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew), [PortAudio device selection](https://python-sounddevice.readthedocs.io/en/latest/api/checking-hardware.html).
+API references: [Fcitx addon tutorial](https://fcitx-im.org/wiki/Develop_an_simple_input_method), [Fcitx5 5.1.19 source](https://github.com/fcitx/fcitx5/tree/5.1.19), [Weasel schema style loading](https://github.com/rime/weasel/blob/0.17.4/RimeWithWeasel/RimeWithWeasel.cpp), [Windows file sharing](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew), [PortAudio API](https://www.portaudio.com/docs/v19-doxydocs/portaudio_8h.html).
 
 Architecture-specific validation and OS limits are recorded in [ARCHITECTURES.md](ARCHITECTURES.md).
